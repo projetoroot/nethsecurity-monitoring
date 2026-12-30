@@ -99,42 +99,24 @@ done
 
 Se o domínio do pacote não estiver disponível, instale apenas Temperature.
 
-### 2. Baixar os arquivos
-
-Baixe os APKs e os respectivos arquivos `.sha256` na [tabela de downloads](#versões-disponíveis--downloads) e envie-os via SCP, SFTP ou FileZilla para `/mnt/data` (ou outro diretório de sua preferência). Os comandos seguintes consideram os arquivos em `/mnt/data`.
-
-```sh
-cd /mnt/data
-```
-
-> [!WARNING]
-> Verifique os hashes recebidos de uma fonte confiável. SHA-256 verifica a integridade do arquivo, mas não substitui uma assinatura autenticada. A opção `--allow-untrusted` é necessária **somente** para estes APKs locais não assinados. Não desabilite a validação de assinatura dos repositórios do sistema.
-
-### 3. Instalar Temperature
+### 2. Baixar os arquivos via wget e instalando
+Execute como root, via SSH no NethSecurity:
 
 ```sh
+cd /mnt/data && \
+wget -O projeto-root-nethsecurity-temperature-1.0.6-r0.apk https://raw.githubusercontent.com/projetoroot/nethsecurity-monitoring/main/packages/projeto-root-nethsecurity-temperature-1.0.6-r0.apk && \
+wget -O projeto-root-nethsecurity-temperature-1.0.6-r0.apk.sha256 https://raw.githubusercontent.com/projetoroot/nethsecurity-monitoring/main/packages/projeto-root-nethsecurity-temperature-1.0.6-r0.apk.sha256 && \
 sha256sum -c projeto-root-nethsecurity-temperature-1.0.6-r0.apk.sha256 && \
 apk add --allow-untrusted ./projeto-root-nethsecurity-temperature-1.0.6-r0.apk && \
 nethsecurity-temperature status
 ```
 
-O pacote valida a compatibilidade da interface, cria backup dos arquivos originais, instala os patches e as regras térmicas, verifica os RPCs e ativa o monitoramento. Se o status indicar erro ou instalação incompleta, não prossiga com Energy.
+Após a instalação, pressione **Ctrl + F5** na interface web.
 
-Atualize a página do NethSecurity com **Ctrl + F5**. Se o objetivo for apenas monitorar temperaturas, a instalação está concluída.
-
-### 4. Instalar Energy (opcional)
-
-Com Temperature 1.0.6-r0 instalado e ativo:
-
-```sh
-sha256sum -c projeto-root-nethsecurity-energy-1.0.1-r0.apk.sha256 && \
-apk add --allow-untrusted ./projeto-root-nethsecurity-energy-1.0.1-r0.apk && \
-nethsecurity-energy status
-```
-
-Energy testa a leitura RAPL e os parsers disponíveis antes de ativar a coleta. No build validado do Telegraf, o parser selecionado foi `json_v2`. O instalador aguarda as amostras chegarem ao VictoriaMetrics e, se necessário, reinicia o Telegraf nativo. Essa confirmação pode levar alguns minutos.
-
-Pressione **Ctrl + F5**. Aguarde a geração das amostras e selecione um período curto em Monitoring > Metrics > Charts para conferir o histórico.
+> [!WARNING]
+> Os pacotes desta versão não possuem assinatura digital.
+> Confira os hashes por uma fonte confiável e utilize
+> `--allow-untrusted` somente para estes APKs.
 
 ## Utilização / Usage
 
