@@ -36,14 +36,14 @@ O repositório contém fontes separados por módulo, os APKs da distribuição a
 ### 1. Verificar os requisitos
 
 Execute como root por SSH no NethSecurity:
-
+```sh
     uname -m
     apk --version
     apk info -L ns-ui | head -1
     grep ' /mnt/data ' /proc/mounts
     apk add lm-sensors
     sensors
-
+```
 Hardware de referência: Intel Celeron J1900, x86_64, kernel 6.12.112, NethSecurity 8.9.0, ns-ui 2.33.2-r1, Telegraf 1.40.4 personalizado. A validação depende dos hashes exatos dos arquivos de interface. A base exige sensores válidos no VictoriaMetrics. O Energy exige Intel RAPL: confira com a CLI de diagnóstico ou em /sys/class/powercap. Outras CPUs, sensores e builds precisam de homologação.
 
 ### 2. Baixar e instalar as versões juntas
@@ -52,6 +52,7 @@ Faça backup pelo System > Backup and restore e mantenha SSH aberto. Não desati
 
 Baixe os arquivos diretamente do branch main do GitHub. Os links desta versão só ficam disponíveis após a publicação.
 
+```sh
     mkdir -p /mnt/data/projeto-root-monitoring-1.2.0 &&
     cd /mnt/data/projeto-root-monitoring-1.2.0 &&
     BASE="https://raw.githubusercontent.com/projetoroot/nethsecurity-monitoring/main/packages" &&
@@ -64,15 +65,16 @@ Baixe os arquivos diretamente do branch main do GitHub. Os links desta versão s
       ./projeto-root-nethsecurity-temperature-1.0.11-r0.apk \
       ./projeto-root-nethsecurity-energy-1.0.6-r0.apk \
       ./projeto-root-nethsecurity-network-health-1.2.0-r0.apk
-
+```
 Instale os três juntos para manter dependências compatíveis. Para instalar somente Temperature e/ou Network Health, baixe os APKs desejados e seus checksums individuais da tabela; verifique cada arquivo com sha256sum -c e instale os módulos selecionados juntos. Não use SHA256SUMS para verificar uma seleção parcial. Se algum complemento já estiver instalado, atualize-o junto ou remova-o antes de atualizar a base. A base ainda exige lm-sensors e uma instalação térmica funcional; /mnt/data deve estar montado. Use --allow-untrusted apenas para arquivos locais verificados obtidos por canal confiável. Não desabilite a validação global do APK.
 
+```sh
     sleep 35
     nethsecurity-temperature status
     nethsecurity-energy status
     nethsecurity-network-health status
     nethsecurity-network-health alerts
-
+```
 O apk pode registrar um pacote mesmo se um hook falhar. Em caso de erro, não force substituição nem dependências: confira os status. Ctrl+F5 e autentique-se novamente se necessário.
 
 ### 3. Verificar após a instalação
