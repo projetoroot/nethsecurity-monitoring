@@ -1,0 +1,35 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -eu
+# Do not patch offline OpenWrt image builds.
+[ -z "${IPKG_INSTROOT:-}" ] || exit 0
+base=/usr/lib/projeto-root-nethsecurity-temperature
+state=/mnt/data/nethsecurity-temperature/apk-gerencia
+if ! grep -q ' /mnt/data ' /proc/mounts; then
+  echo "Projeto Root: /mnt/data não está montado; pacote registrado, extensão não ativada." >&2
+  exit 1
+fi
+# Never take ownership of a previous manually-installed ZIP extension.
+if [ -f /mnt/data/nethsecurity-temperature/gerencia/installed.json ]; then
+  echo "Projeto Root: faça rollback da instalação ZIP anterior antes de ativar o APK." >&2
+  exit 1
+fi
+# Recovery code outside APK ownership survives an interrupted removal.
+umask 077
+mkdir -p "$state"
+chmod 700 "$state"
+recovery="$state/recovery-1.0.6-r0"
+if [ ! -d "$recovery" ]; then
+  temp=$(mktemp -d "$state/.recovery-XXXXXX")
+  cp -R "$base/." "$temp/"
+  mv "$temp" "$recovery"
+fi
+if [ -f "$state/installed.json" ]; then
+  echo "Projeto Root: verificando migração da instalação ativa."
+  exec python3 "$base/installer.py" upgrade
+fi
+if ! python3 "$base/installer.py" install; then
+  echo "Projeto Root: ativação falhou. O APK pode permanecer registrado no gerenciador." >&2
+  echo "Verifique nethsecurity-temperature status; não force substituição de arquivos." >&2
+  exit 1
+fi

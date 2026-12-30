@@ -1,0 +1,49 @@
+# BEGIN Projeto Root: authenticated thermal configuration
+def _pr_can_edit():
+    # The native API supplies the caller identity. Never trust a payload field
+    # or substitute the uid of this privileged rpcd process for the caller.
+    try:
+        if not os.environ.get("NS_API_USER"):
+            return False
+        # NethSecurity 8.9.0 passes an EUci instance to its native helper.
+        # Same invocation used by ns.account, ns.backup and ns.update.
+        from euci import EUci
+        from nethsec.users import caller_is_superuser
+        return bool(caller_is_superuser(EUci()))
+    except Exception:
+        return False
+
+
+def _pr_limits_rpc(action, args):
+    import contextlib
+    import io
+    if action == "pr-temperature-set" and not _pr_can_edit():
+        return {"error": "forbidden"}
+    try:
+        # Load the same transaction code as the CLI. No shell or client paths.
+        sys.path.insert(0, "/usr/lib/projeto-root-nethsecurity-temperature")
+        import installer as pr
+    except Exception:
+        return {"ok": False, "reason": "unavailable"}
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            if action == "pr-temperature-get":
+                return {"limits": pr.get_limits(), "can_edit": _pr_can_edit()}
+            keys = {"warning", "critical", "emergency", "previous"}
+            if not isinstance(args, dict) or set(args) != keys:
+                return {"ok": False, "reason": "invalid"}
+            values = [args[k] for k in ("warning", "critical", "emergency")]
+            previous = args["previous"]
+            if not pr.valid_limits(values) or not pr.valid_limits(previous):
+                return {"ok": False, "reason": "invalid"}
+            pr.limits(*values, previous=previous)
+            return {"ok": True, "limits": values}
+    except pr.LimitsConflict:
+        return {"ok": False, "reason": "conflict"}
+    except Exception:
+        # The browser gets a bounded, non-sensitive error. CLI status can
+        # diagnose integrity failures; never send arbitrary exception text.
+        return {"ok": False, "reason": "unavailable"}
+
+# END Projeto Root: authenticated thermal configuration
+

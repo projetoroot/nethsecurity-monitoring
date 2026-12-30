@@ -1,0 +1,7 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# apk can commit packages despite failed hooks. Validation is done by the post-upgrade
+# migration, which never changes unknown patch hashes.
+set -eu
+[ -z "${IPKG_INSTROOT:-}" ] || exit 0
+echo "Projeto Root: integração opcional de energia será validada após instalar o pacote."

@@ -1,0 +1,26 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -eu
+[ -z "${IPKG_INSTROOT:-}" ] || exit 0
+command -v python3 >/dev/null
+command -v vmalert >/dev/null
+command -v ubus >/dev/null
+grep -q ' /mnt/data ' /proc/mounts || { echo "Projeto Root: /mnt/data não montado." >&2; exit 1; }
+if [ -f /mnt/data/nethsecurity-temperature/gerencia/installed.json ] || [ -f /mnt/data/nethsecurity-temperature/apk-gerencia/installed.json ]; then
+  echo "Projeto Root: instalação anterior detectada, execute rollback antes de instalar o APK." >&2
+  exit 1
+fi
+check() {
+  [ -f "$1" ] && [ ! -L "$1" ] || { echo "Arquivo ausente ou link: $1" >&2; exit 1; }
+  got=$(sha256sum "$1"); got=${got%% *}
+  [ "$got" = "$2" ] || { echo "Projeto Root: arquivo incompatível: $1" >&2; exit 1; }
+}
+check /usr/libexec/rpcd/ns.telegraf 848742496491fd0d885d5f3e9b7deddecb17ce0902094388631ad8c49146f41e
+check /usr/libexec/rpcd/ns.dashboard ba209925b84592cba1f6c1bd99ecd81dde17d6e3e3517b38077ec6ec3b1ebd3e
+check /www-ns/assets/MetricsView-wg46znQH.js 38e61b4598c826087aafbeeb5068e6f3aa56b898f1725df0226a0ff586b5d640
+check /www-ns/assets/StandaloneDashboardView-CbSbhgNT.js 2a55645b2328519a33ec1e8b3d6d78d0b109b8f39ba82157a9ed92fb84b0a64d
+check /www-ns/index.html 4959eb8467e228441fa9905c28b754187d3d911ea970c365171d7b0d1448d853
+check /www-ns/assets/index-DqHnF4Ad.js 6d3508e030a96840b29886b9fb438e39fd60098045f542574176174483efa02d
+check /www-ns/assets/TimeLineChart-DXaO-WRt.js 4531327aa2ac59355be420cbbe90d3679dc6e5d8fb6362b5fa5ff8f9b5aed3b7
+check /usr/share/rpcd/acl.d/ns.telegraf.json 336a291373b5d099c348ec84ccfaacdc64742fb44f5e15dccd6f2e0209ffdbc0
+check /usr/share/rpcd/acl.d/ns.dashboard.json 9d86c7bc4d458f492d749fc321dc06dd9dc3d538f04d3d0638bedbdea48039f7

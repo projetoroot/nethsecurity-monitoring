@@ -1,0 +1,57 @@
+// Projeto Root: thermal settings, existing authenticated API and native controls.
+const PRThermalSettings=A({__name:"PRThermalSettings",setup(){
+    const current=j(null),draft=j(["","",""]),busy=j(false),canEdit=j(false),message=j(""),failed=j(false);
+    const rows=[["Atenção","5 minutos"],["Crítico","2 minutos"],["Emergência","30 segundos"]];
+    const valid=h(()=>draft.value.every(v=>String(v).trim()!==""&&Number.isInteger(Number(v)))&&
+        Number(draft.value[0])>=40&&Number(draft.value[0])<Number(draft.value[1])&&
+        Number(draft.value[1])<Number(draft.value[2])&&Number(draft.value[2])<=105);
+    const dirty=h(()=>current.value!==null&&draft.value.some((v,i)=>Number(v)!==current.value[i]));
+    function accept(values){
+        if(!Array.isArray(values)||values.length!==3||!values.every(Number.isInteger))throw Error("invalid reply");
+        current.value=values.slice();draft.value=values.map(String);
+    }
+    async function load(){
+        if(busy.value)return;
+        busy.value=true;message.value="";failed.value=false;canEdit.value=false;
+        try{
+            const r=(await e("ns.telegraf","pr-temperature-get",{})).data;
+            accept(r.limits);canEdit.value=r.can_edit===true;
+        }catch(err){current.value=null;failed.value=true;message.value="Não foi possível carregar os limites. Verifique a instalação."}
+        finally{busy.value=false}
+    }
+    async function save(){
+        if(busy.value||!canEdit.value||!valid.value||!dirty.value)return;
+        busy.value=true;failed.value=false;message.value="";
+        try{
+            const [warning,critical,emergency]=draft.value.map(Number);
+            const r=(await e("ns.telegraf","pr-temperature-set",{warning,critical,emergency,previous:current.value.slice()})).data;
+            if(r?.ok===true){accept(r.limits);message.value="Limites salvos e confirmados pelo vmalert."}
+            else{
+                failed.value=true;
+                message.value=r?.reason==="conflict"?"Os limites foram alterados em outra sessão. Recarregue antes de salvar.":r?.reason==="invalid"?"Informe limites inteiros e crescentes entre 40 e 105 °C.":"Não foi possível confirmar a alteração. Recarregue e verifique a instalação.";
+            }
+        }catch(err){failed.value=true;message.value="Não foi possível confirmar a alteração. Verifique sua permissão e recarregue."}
+        finally{busy.value=false}
+    }
+    load();
+    return ()=>y(P(x),{title:"Limites de temperatura da CPU"},{default:()=>[
+        D("div",{class:"max-w-xl space-y-6"},[
+            D("p",{class:"text-sm text-gray-500 dark:text-gray-400"},"Os alertas usam a temperatura do núcleo mais quente. Informe limites de 40 a 105 °C em ordem crescente."),
+            message.value?y(P(n),{kind:failed.value?"error":"success",title:message.value,"close-aria-label":"Fechar",onClose:()=>message.value=""}):null,
+            current.value===null?D("p",{role:"status",class:"text-sm"},busy.value?"Carregando limites…":"Configuração indisponível."):
+            D("form",{class:"space-y-4",onSubmit:ev=>{ev.preventDefault();save()}},[
+                ...rows.map(([label,duration],idx)=>y(prInput,{key:label,modelValue:draft.value[idx],"onUpdate:modelValue":v=>draft.value[idx]=v,label:label+" (°C)",type:"number",min:"40",max:"105",step:"1",disabled:busy.value||!canEdit.value,"helper-text":"Duração: "+duration})),
+                !canEdit.value?D("p",{class:"text-sm text-gray-500 dark:text-gray-400"},"Somente superusuários podem alterar os limites."):null,
+                !valid.value?D("p",{role:"alert",class:"text-sm text-gray-500 dark:text-gray-400"},"Atenção < Crítico < Emergência, entre 40 e 105 °C."):null,
+                D("div",{class:"flex flex-wrap gap-3"},[
+                    y(prButton,{kind:"primary",type:"submit",disabled:busy.value||!canEdit.value||!valid.value||!dirty.value,loading:busy.value},{default:()=>"Salvar"}),
+                    y(prButton,{kind:"secondary",type:"button",disabled:busy.value||!canEdit.value,onClick:()=>{draft.value=["70","80","90"];message.value="";failed.value=false}},{default:()=>"Usar padrões"}),
+                    y(prButton,{kind:"secondary",type:"button",disabled:busy.value,onClick:load},{default:()=>"Recarregar"})
+                ])
+            ]),
+            current.value===null?y(prButton,{kind:"secondary",disabled:busy.value,onClick:load},{default:()=>"Recarregar"}):null,
+            D("p",{class:"text-xs text-gray-500 dark:text-gray-400"},"O alarme físico e a ausência de dados dos sensores continuam ativos. Os padrões (70/80/90 °C) são preventivos, não o limite crítico informado pelo hardware.")
+        ])
+    ]});
+}});
+// End Projeto Root thermal settings.

@@ -1,0 +1,46 @@
+# BEGIN Projeto Root: current temperatures
+def _pr_temperature_current():
+    import math
+    try:
+        expr = 'last_over_time({__name__=~"sensors_temp_input|sensors_temp_crit",db="os-metrics",chip=~"coretemp.*|soc_dts.*"}[2m])'
+        url = f"{VM_URL}/api/v1/query?" + urllib.parse.urlencode({"query": expr})
+        with urllib.request.urlopen(url, timeout=3) as resp:
+            payload = json.loads(resp.read(256 * 1024))
+        if payload.get("status") != "success":
+            return None
+        sensors = []
+        cpu_critical = []
+        for entry in payload.get("data", {}).get("result", [])[:32]:
+            metric = entry.get("metric", {})
+            chip, feature = metric.get("chip", ""), metric.get("feature", "")
+            cpu = chip.startswith("coretemp") and feature.startswith("core_")
+            soc = chip.startswith("soc_dts")
+            if not (cpu or soc):
+                continue
+            val = float(entry["value"][1])
+            if not math.isfinite(val):
+                continue
+            metric_name = metric.get("__name__")
+            if metric_name == "sensors_temp_crit":
+                if cpu and val > 0:
+                    cpu_critical.append(val)
+                continue
+            if metric_name != "sensors_temp_input":
+                continue
+            label = feature.replace("core_", "Core ", 1) if cpu else chip.split("-")[0].replace("soc_dts", "SoC DTS ")
+            sensors.append({"label": label, "kind": "cpu" if cpu else "soc", "value": val})
+        sensors.sort(key=lambda item: (item["kind"], item["label"]))
+        cpu_values = [item["value"] for item in sensors if item["kind"] == "cpu"]
+        soc_values = [item["value"] for item in sensors if item["kind"] == "soc"]
+        return {
+            "sensors": sensors,
+            "cpu_avg": round(sum(cpu_values) / len(cpu_values), 1) if cpu_values else None,
+            "cpu_max": max(cpu_values) if cpu_values else None,
+            "soc_avg": round(sum(soc_values) / len(soc_values), 1) if soc_values else None,
+            "cpu_crit": min(cpu_critical) if cpu_critical else None,
+        }
+    except Exception:
+        return None
+
+# END Projeto Root: current temperatures
+

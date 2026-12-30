@@ -1,0 +1,116 @@
+# Projeto Root - regras independentes
+groups:
+  - name: projeto_root_temperature
+    interval: "30s"
+    eval_alignment: false
+    rules:
+      - alert: PRHighCpuTemperature
+        expr: "(max(sensors_temp_input{db=\"os-metrics\",chip=~\"coretemp.*\",feature=~\"core_.*\"}) >= 70) and (max(sensors_temp_input{db=\"os-metrics\",chip=~\"coretemp.*\",feature=~\"core_.*\"}) < 80)"
+        for: "5m"
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary_pt: "Temperatura elevada da CPU"
+          summary_en: "High CPU temperature"
+          description_pt: "Núcleo mais quente: {{ $value }} °C"
+          description_en: "Hottest core: {{ $value }} C"
+      - alert: PRCriticalCpuTemperature
+        expr: "(max(sensors_temp_input{db=\"os-metrics\",chip=~\"coretemp.*\",feature=~\"core_.*\"}) >= 80) and (max(sensors_temp_input{db=\"os-metrics\",chip=~\"coretemp.*\",feature=~\"core_.*\"}) < 90)"
+        for: "2m"
+        labels:
+          severity: critical
+          service: host
+        annotations:
+          summary_pt: "Temperatura crítica da CPU"
+          summary_en: "Critical CPU temperature"
+          description_pt: "Núcleo mais quente: {{ $value }} °C"
+          description_en: "Hottest core: {{ $value }} C"
+      - alert: PREmergencyCpuTemperature
+        expr: "max(sensors_temp_input{db=\"os-metrics\",chip=~\"coretemp.*\",feature=~\"core_.*\"}) >= 90"
+        for: "30s"
+        labels:
+          severity: critical
+          service: host
+        annotations:
+          summary_pt: "Emergência térmica da CPU"
+          summary_en: "CPU thermal emergency"
+          description_pt: "Núcleo mais quente: {{ $value }} °C"
+          description_en: "Hottest core: {{ $value }} C"
+      - alert: PRHardwareThermalAlarm
+        expr: "sensors_temp_crit_alarm{db=\"os-metrics\",chip=~\"coretemp.*\"} > 0"
+        for: "0s"
+        labels:
+          severity: critical
+          service: host
+        annotations:
+          summary_pt: "Alarme térmico físico"
+          summary_en: "Hardware thermal alarm"
+          description_pt: "Sensor {{ $labels.feature }} sinalizou alarme."
+          description_en: "Sensor {{ $labels.feature }} raised an alarm."
+      - alert: PRTemperatureSensorUnavailable_core_0
+        expr: "absent_over_time(sensors_temp_input{db=\"os-metrics\",chip=\"coretemp-isa-0000\",feature=\"core_0\"}[5m])"
+        for: "0s"
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary_pt: "Sensor térmico sem dados"
+          summary_en: "Temperature sensor unavailable"
+          description_pt: "Sem dados há 5 minutos: core_0."
+          description_en: "No samples for 5 minutes: core_0."
+      - alert: PRTemperatureSensorUnavailable_core_1
+        expr: "absent_over_time(sensors_temp_input{db=\"os-metrics\",chip=\"coretemp-isa-0000\",feature=\"core_1\"}[5m])"
+        for: "0s"
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary_pt: "Sensor térmico sem dados"
+          summary_en: "Temperature sensor unavailable"
+          description_pt: "Sem dados há 5 minutos: core_1."
+          description_en: "No samples for 5 minutes: core_1."
+      - alert: PRTemperatureSensorUnavailable_core_2
+        expr: "absent_over_time(sensors_temp_input{db=\"os-metrics\",chip=\"coretemp-isa-0000\",feature=\"core_2\"}[5m])"
+        for: "0s"
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary_pt: "Sensor térmico sem dados"
+          summary_en: "Temperature sensor unavailable"
+          description_pt: "Sem dados há 5 minutos: core_2."
+          description_en: "No samples for 5 minutes: core_2."
+      - alert: PRTemperatureSensorUnavailable_core_3
+        expr: "absent_over_time(sensors_temp_input{db=\"os-metrics\",chip=\"coretemp-isa-0000\",feature=\"core_3\"}[5m])"
+        for: "0s"
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary_pt: "Sensor térmico sem dados"
+          summary_en: "Temperature sensor unavailable"
+          description_pt: "Sem dados há 5 minutos: core_3."
+          description_en: "No samples for 5 minutes: core_3."
+      - alert: PRTemperatureSensorUnavailable_soc_dts0
+        expr: "absent_over_time(sensors_temp_input{db=\"os-metrics\",chip=\"soc_dts0-virtual-0\",feature=\"temp1\"}[5m])"
+        for: "0s"
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary_pt: "Sensor térmico sem dados"
+          summary_en: "Temperature sensor unavailable"
+          description_pt: "Sem dados há 5 minutos: soc_dts0."
+          description_en: "No samples for 5 minutes: soc_dts0."
+      - alert: PRTemperatureSensorUnavailable_soc_dts1
+        expr: "absent_over_time(sensors_temp_input{db=\"os-metrics\",chip=\"soc_dts1-virtual-0\",feature=\"temp1\"}[5m])"
+        for: "0s"
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary_pt: "Sensor térmico sem dados"
+          summary_en: "Temperature sensor unavailable"
+          description_pt: "Sem dados há 5 minutos: soc_dts1."
+          description_en: "No samples for 5 minutes: soc_dts1."

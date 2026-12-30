@@ -1,0 +1,67 @@
+# BEGIN Projeto Root: temperature history
+def _pr_temperature_history(start, end, step):
+    """Fixed, read-only query; preserve gaps and cap additional work."""
+    import math
+    empty = {"labels": [], "datasets": []}
+    if not (0 <= start <= end <= int(time.time()) + 60
+            and end - start <= 604800 and step >= 5
+            and (end - start) // step + 1 <= 1500):
+        return empty, empty
+    try:
+        expr = 'last_over_time(sensors_temp_input{db="os-metrics",chip=~"coretemp.*|soc_dts.*"}[2m])'
+        # Align the request to the step as VictoriaMetrics may round its start.
+        query_start = start - start % step
+        query_end = end - end % step
+        params = urllib.parse.urlencode(
+            {"query": expr, "start": query_start, "end": query_end, "step": step})
+        with urllib.request.urlopen(
+                f"{VM_URL}/api/v1/query_range?{params}", timeout=4) as resp:
+            result = json.loads(resp.read(2 * 1024 * 1024))
+        if result.get("status") != "success":
+            return empty, empty
+        series = []
+        for entry in result.get("data", {}).get("result", [])[:32]:
+            metric = entry.get("metric", {})
+            chip, feature = metric.get("chip", ""), metric.get("feature", "")
+            is_cpu = chip.startswith("coretemp") and feature.startswith("core_")
+            is_soc = chip.startswith("soc_dts")
+            if not (is_cpu or is_soc):
+                continue
+            label = feature.replace("core_", "Core ", 1) if is_cpu else chip.split("-")[0].replace("soc_dts", "SoC DTS ")
+            points = {}
+            for ts, val in entry.get("values", []):
+                val = float(val)
+                if math.isfinite(val) and start - step <= int(ts) <= end + step:
+                    points[int(ts)] = val
+            if points:
+                series.append((label, is_cpu, points))
+        series.sort(key=lambda item: item[0])
+        # Do not invent timestamps from the unaligned request. Use the returned
+        # timeline, retaining empty intervals so missing samples stay null.
+        observed = {ts for _, _, points in series for ts in points}
+        if observed:
+            anchor = min(observed)
+            first = start - (start - anchor) % step
+            last = end - (end - anchor) % step
+            labels = sorted(set(range(first, last + 1, step)) | observed)
+        else:
+            labels = []
+        individual = {"labels": labels, "datasets": [
+            {"label": label, "data": [points.get(ts) for ts in labels]}
+            for label, _, points in series]}
+        summaries = [[], [], []]
+        for ts in labels:
+            cpu = [points[ts] for _, is_cpu, points in series if is_cpu and ts in points]
+            soc = [points[ts] for _, is_cpu, points in series if not is_cpu and ts in points]
+            summaries[0].append(round(sum(cpu) / len(cpu), 1) if cpu else None)
+            summaries[1].append(max(cpu) if cpu else None)
+            summaries[2].append(round(sum(soc) / len(soc), 1) if soc else None)
+        summary = {"labels": labels, "datasets": [
+            {"label": name, "data": data} for name, data in zip(
+                ("CPU média", "CPU máxima", "SoC média"), summaries)]}
+        return individual, summary
+    except Exception:
+        return empty, empty
+
+# END Projeto Root: temperature history
+

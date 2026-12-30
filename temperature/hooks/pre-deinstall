@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -eu
+[ -z "${IPKG_INSTROOT:-}" ] || exit 0
+state=/mnt/data/nethsecurity-temperature/apk-gerencia
+if ! grep -q ' /mnt/data ' /proc/mounts; then
+  echo "Projeto Root: /mnt/data indisponível; rollback não executado. Remonte os dados antes de remover." >&2
+  exit 1
+fi
+if [ -f "$state/installed.json" ]; then
+  if ! python3 /usr/lib/projeto-root-nethsecurity-temperature/installer.py rollback; then
+    echo "Projeto Root: rollback bloqueado. O gerenciador pode prosseguir com a remoção." >&2
+    echo "Código de recuperação e backups preservados em $state." >&2
+    exit 1
+  fi
+fi
