@@ -1,8 +1,13 @@
 # Projeto Root | NethSecurity Monitoring
+Monitoramento de temperatura, energia do processador, saúde das interfaces de rede e conectividade WAN diretamente no Dashboard e em Monitoring > Metrics do NethSecurity.
 
-**Temperature 1.0.11 · Energy 1.0.6 · Network Health 1.2.0**
+![NethSecurity](https://img.shields.io/badge/NethSecurity-8.9.0-0891b2)
+![Temperature](https://img.shields.io/badge/Temperature-1.0.11--r0-orange)
+![Energy](https://img.shields.io/badge/Energy-1.0.6--r0-green)
+![Network Health](https://img.shields.io/badge/Network%20Health-1.2.0--r0-purple)
+![APK](https://img.shields.io/badge/APK-v3-blue)
 
-Português (Brasil) | [English](README.en.md)
+**Português (Brasil)** | [English](README.en.md)
 
 Monitoramento de temperatura, consumo energético do processador, saúde de interfaces de rede e conectividade WAN, integrado ao Dashboard e à página Metrics.
 
