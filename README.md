@@ -22,6 +22,7 @@ The project adds CPU temperature and Intel RAPL power/energy monitoring to the e
 > [!IMPORTANT]
 > Extensão comunitária, não oficial e não vinculada à Nethesis. Os APKs disponíveis foram validados no ambiente de homologação NethSecurity 8.9.0 com Intel Celeron J1900. A compatibilidade depende da compilação exata da interface; não instale em outro build sem validação. Os pacotes desta publicação inicial são **não assinados**.
 
+## Dashboard / Gráficos
 
 <p align="center">
   <img src="images/Dashbord-Monitoramento.png" alt="Projeto Root - NethSecurity Monitoring" width="900">
