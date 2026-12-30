@@ -19,8 +19,6 @@ Extensão comunitária para NethSecurity 8.9.0 x86_64, ns-ui 2.33.2-r1 (build ex
 
 ![Dashboard e gráficos das primeiras extensões](images/Dashbord-Monitoramento.png)
 
-*Captura da publicação anterior, com Temperature e Energy. As novas abas, os alertas e os indicadores WAN da versão 1.2.0 são descritos abaixo.*
-
 ## Pacotes
 
 | Pacote | Versão | APK | SHA-256 |
