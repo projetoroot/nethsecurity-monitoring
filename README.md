@@ -24,7 +24,7 @@ The project adds CPU temperature and Intel RAPL power/energy monitoring to the e
 
 
 <p align="center">
-  <img src="images/nethsecurity-monitoring.png" alt="Projeto Root - NethSecurity Monitoring" width="900">
+  <img src="images/Dashbord-Monitoramento.png" alt="Projeto Root - NethSecurity Monitoring" width="900">
 </p>
 
 ## Recursos / Features
