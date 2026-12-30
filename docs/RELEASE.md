@@ -1,28 +1,31 @@
-# NethSecurity Monitoring | Temperature 1.0.6 + Energy 1.0.1
+# NethSecurity Monitoring 1.2.0 | Temperature, Energy e Network Health
 
-Texto sugerido para a primeira GitHub Release (tag `v2026.12.30`).
+O Projeto Root disponibiliza a atualização conjunta dos três complementos do NethSecurity.
 
-O Projeto Root disponibiliza dois pacotes APK v3 para integrar o monitoramento de hardware ao Dashboard e à página Metrics do NethSecurity.
+## Novidades
 
-## Recursos
+- Network Health 1.2.0: saúde de interfaces físicas, VLANs, bridges, LACP e WAN.
+- Correção do ping usando o IP de origem e validação da rota antes da sonda.
+- Conectividade WAN IPv4 via dois destinos ICMP e DNS; distinção entre falha, sucesso e teste inconclusivo.
+- Histórico de latência, perda de pacotes, DNS, retorno observado e disponibilidade estimada nas últimas 24h, 7d e 30d, com cobertura.
+- Configuração dos limites de alertas pela interface web, com autorização de superusuário.
+- Correção da confirmação de métricas recentes considerando a visibilidade das amostras no VictoriaMetrics.
+- Temperature 1.0.11: integrações e RPC de disponibilidade; mantém o histórico térmico, os limites e os backups.
+- Energy 1.0.6: mantém a coleta Intel RAPL, atualiza o manifesto e a dependência da base.
 
-- Monitoramento térmico com temperatura média/máxima da CPU, SoC, limite crítico, gráficos individuais, alertas e configuração dos limites pela interface.
-- Monitoramento energético do processador via Intel RAPL, com potência recente em W e histórico em W/Wh.
-- Integração com Telegraf, VictoriaMetrics e vmalert nativos.
-- Energy 1.0.1 seleciona automaticamente um parser compatível; o build de referência usa json_v2.
+## Downloads
 
-## Compatibilidade
+- projeto-root-nethsecurity-temperature-1.0.11-r0.apk
+- projeto-root-nethsecurity-energy-1.0.6-r0.apk
+- projeto-root-nethsecurity-network-health-1.2.0-r0.apk
+- Três checksums individuais e SHA256SUMS.
 
-Homologado no NethSecurity 8.9.0 com ns-ui 2.33.2-r1 (build específico), apk-tools 3.0.5, arquitetura x86_64 e Intel Celeron J1900. A instalação é bloqueada em builds com hashes desconhecidos. Energy mede o processador, não o consumo total na tomada.
+Atualize os três pacotes instalados na mesma transação. Siga o [README principal](https://github.com/projetoroot/nethsecurity-monitoring/blob/main/README.md) para baixar via wget, conferir os hashes e instalar. Mantenha backup e SSH disponível; a sessão de administração web pode expirar durante o registro dos RPCs.
 
-## Arquivos
+## Compatibilidade e validação
 
-- `projeto-root-nethsecurity-temperature-1.0.6-r0.apk` e seu SHA-256.
-- `projeto-root-nethsecurity-energy-1.0.1-r0.apk` e seu SHA-256.
-- `SHA256SUMS`.
+NethSecurity 8.9.0 x86_64, ns-ui 2.33.2-r1 (hashes exatos do build), apk-tools 3.0.5, Python 3, Telegraf personalizado, VictoriaMetrics e vmalert. 124 testes Python, três suítes JavaScript e atualização conjunta simulada aprovados. O operador confirmou que a versão funciona no Homelab-FW. Não equivale à homologação de todos os firmwares, equipamentos e cenários MultiWAN. Os APKs não estão assinados por uma chave confiável no firmware.
 
-Instale primeiro Temperature, valide o status e depois instale Energy, se desejado. Siga os passos de instalação, uso e remoção no README do repositório. Os APKs de homologação são **não assinados**; verifique seus hashes por canal confiável e use a opção de instalação local indicada na documentação. Faça backup e mantenha o acesso SSH durante o procedimento.
+Energy mede o processador, não o consumo total na tomada. A disponibilidade WAN é estimada a partir de testes válidos, não representa SLA absoluto. Os testes consultam alvos externos fixos e podem ser desativados pela configuração. Nenhuma alteração de regras de firewall, rotas ou interfaces.
 
-Para desinstalar os dois, desative/remova Energy antes de executar o rollback e remover Temperature. Antes de atualizar o firmware, remova os complementos.
-
-Projeto comunitário, não oficial, mantido por Diego Costa / Projeto Root.
+Distribuição comunitária, não oficial. Diego Costa | Projeto Root.

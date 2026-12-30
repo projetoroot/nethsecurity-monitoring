@@ -52,8 +52,10 @@ def digest(raw):
 def validate_base():
     manifest=json.loads((BASE/"base-manifest.json").read_text())
     state=json.loads(STATE.read_text())
+    if (STATE.parent/"dashboard-upgrade-pending.json").exists():
+        raise RuntimeError("Atualização da integração base pendente.")
     if state.get("phase")!="installed":
-        raise RuntimeError("Atualize e ative o pacote térmico 1.0.6 primeiro.")
+        raise RuntimeError("Atualize e ative o pacote térmico 1.0.11 primeiro.")
     for path,hashes in manifest["files"].items():
         active=ROOT/path
         if active.is_symlink() or not active.is_file() or digest(active.read_bytes())!=hashes["patched"] or state["expected"].get(path)!=hashes["patched"]:

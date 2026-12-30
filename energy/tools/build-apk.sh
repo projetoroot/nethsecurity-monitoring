@@ -5,7 +5,7 @@ BASE=$(pwd)
 APK=${APK:-apk}
 OUT=${OUT:-$BASE/dist}
 NAME=projeto-root-nethsecurity-energy
-VERSION=${VERSION:-1.0.1-r0}
+VERSION=${VERSION:-1.0.6-r0}
 [ "$(id -u)" = 0 ] || { echo "Use namespace de usuário root." >&2; exit 1; }
 mkdir -p "$OUT"
 stage=$(mktemp -d)
@@ -22,7 +22,7 @@ chmod 755 "$stage"
 set -- mkpkg --compat 3.0.5 --info "name:$NAME" --info "version:$VERSION" \
   --info "arch:x86_64" --info "description:Intel RAPL energy monitoring for NethSecurity" \
   --info "license:GPL-3.0-or-later" \
-  --info "depends:projeto-root-nethsecurity-temperature=1.0.6-r0 telegraf victoria-metrics" \
+  --info "depends:projeto-root-nethsecurity-temperature=1.0.11-r0 telegraf victoria-metrics" \
   --files "$stage" --output "$OUT/$NAME-$VERSION.apk" \
   --script "post-install:$BASE/hooks/post-install" --script "post-upgrade:$BASE/hooks/post-install" \
   --script "pre-deinstall:$BASE/hooks/pre-deinstall"

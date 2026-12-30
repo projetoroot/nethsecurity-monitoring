@@ -1,0 +1,36 @@
+const PRNetworkSettings=A({__name:"PRNetworkSettings",setup(){
+    const keys=["link_seconds","lacp_seconds","crc_count","flap_count","gateway_seconds","gateway_enabled","gateway_alert","wan_enabled","internet_seconds","loss_pct","loss_seconds","latency_ms","latency_seconds","dns_seconds"];
+    const defaults=[60,60,10,3,90,1,0,1,60,20,120,100,120,60];
+    const fields=[["Link inativo (s)",30,600,"Somente NICs associadas à rede e administrativamente ativas."],["LACP degradado / inativo (s)",30,600,"Membros administrativamente ativos."],["Erros CRC RX em 5 minutos",1,100000,"Quantidade acumulada de novos erros."],["Quedas de link em 10 minutos",2,100,"Quantidade de quedas físicas."],["Gateway sem resposta (s)",60,600,"Só gera alerta quando a opção abaixo estiver ativa."]];
+    const wanFields=[[8,"WAN sem conectividade (s)",30,600,"ICMP e DNS falham nos dois destinos, ou link inativo."],[9,"Perda de pacotes (%)",1,99,"Média dos testes válidos em 2 minutos."],[10,"Duração da perda (s)",60,900,"Tempo acima do limite."],[11,"Latência média (ms)",10,2000,"Média do RTT dos destinos que responderam."],[12,"Duração da latência (s)",60,900,"Tempo acima do limite."],[13,"Falha DNS (s)",30,600,"Nenhum dos dois resolvedores respondeu com sucesso."]];
+    const inRange=(idx,min,max)=>String(draft.value[idx]).trim()!==""&&Number.isInteger(Number(draft.value[idx]))&&Number(draft.value[idx])>=min&&Number(draft.value[idx])<=max;
+    const current=j(null),draft=j(defaults.map(String)),busy=j(false),editable=j(false),message=j(""),failed=j(false);
+    const valid=h(()=>fields.every(([,min,max],idx)=>String(draft.value[idx]).trim()!==""&&Number.isInteger(Number(draft.value[idx]))&&Number(draft.value[idx])>=min&&Number(draft.value[idx])<=max)&&[0,1].includes(Number(draft.value[5]))&&[0,1].includes(Number(draft.value[6]))&&!(Number(draft.value[6])&&!Number(draft.value[5]))&&[0,1].includes(Number(draft.value[7]))&&wanFields.every(([idx,,min,max])=>inRange(idx,min,max)));
+    const dirty=h(()=>current.value!==null&&draft.value.some((v,i)=>Number(v)!==current.value[i]));
+    function accept(settings){const v=keys.map(k=>settings?.[k]);if(!v.every(Number.isInteger))throw Error("invalid");current.value=v;draft.value=v.map(String)}
+    async function load(){if(busy.value)return;busy.value=true;editable.value=false;message.value="";failed.value=false;try{const r=(await e("ns.telegraf","pr-network-get",{})).data;if(r?.ok!==true)throw Error("inactive");accept(r.settings);editable.value=r.can_edit===true}catch{current.value=null;failed.value=true;message.value="Configuração de rede indisponível. Verifique nethsecurity-network-health status."}finally{busy.value=false}}
+    async function save(){if(busy.value||!editable.value||!valid.value||!dirty.value)return;busy.value=true;message.value="";failed.value=false;try{const r=(await e("ns.telegraf","pr-network-set",{settings:draft.value.map(Number),previous:current.value.slice()})).data;if(r?.ok!==true){failed.value=true;message.value=r?.reason==="conflict"?"Configuração alterada em outra sessão. Recarregue antes de salvar.":"Não foi possível confirmar a alteração.";return}accept(r.settings);message.value="Limites salvos e confirmados pelo vmalert."}catch{failed.value=true;message.value="Falha ao salvar. Verifique a instalação e recarregue."}finally{busy.value=false}}
+    load();
+    return ()=>y(P(x),{title:"Configuração de alertas de rede"},{default:()=>[D("div",{class:"max-w-xl space-y-4"},[
+        D("p",{class:"text-sm text-tertiary-neutral"},"Alertas ativos aparecem em Metrics / Alerts. A avaliação ocorre a cada 30 segundos."),
+        message.value?y(P(n),{kind:failed.value?"error":"success",title:message.value,"close-aria-label":"Fechar",onClose:()=>message.value=""}):null,
+        current.value===null?D("p",{role:"status",class:"text-sm"},busy.value?"Carregando…":"Configuração indisponível."):
+        D("form",{class:"space-y-4",onSubmit:ev=>{ev.preventDefault();save()}},[
+            ...fields.map(([label,min,max,help],idx)=>y(prInput,{key:label,label,modelValue:draft.value[idx],"onUpdate:modelValue":v=>draft.value[idx]=v,type:"number",min:String(min),max:String(max),step:"1",disabled:busy.value||!editable.value,"helper-text":help})),
+            D("label",{class:"flex items-center gap-2"},[D("input",{type:"checkbox",checked:Number(draft.value[5])===1,disabled:busy.value||!editable.value,onChange:ev=>{draft.value[5]=ev.target.checked?"1":"0";if(!ev.target.checked)draft.value[6]="0"}}),"Testar gateways padrão por ICMP"]),
+            D("label",{class:"flex items-center gap-2"},[D("input",{type:"checkbox",checked:Number(draft.value[6])===1,disabled:busy.value||!editable.value||Number(draft.value[5])!==1,onChange:ev=>draft.value[6]=ev.target.checked?"1":"0"}),"Alertar quando um gateway não responder"]),
+            D("p",{class:"text-xs text-tertiary-neutral"},"Ative o alerta ICMP somente se o gateway normalmente responder a ping. Falta de resposta não prova indisponibilidade da Internet."),
+            D("h4",{class:"font-semibold"},"Conectividade WAN (IPv4)"),
+            D("label",{class:"flex items-center gap-2"},[D("input",{type:"checkbox",checked:Number(draft.value[7])===1,disabled:busy.value||!editable.value,onChange:ev=>draft.value[7]=ev.target.checked?"1":"0"}),"Monitorar Internet e DNS e gerar alertas"]),
+            D("p",{class:"text-xs text-tertiary-neutral"},"Testes por WAN a cada 30 s: ICMP para 1.1.1.1 e 8.8.8.8 e DNS UDP para os mesmos resolvedores. Uma resposta positiva indica alcance daquele destino; não testa todos os serviços. Rota não confirmada é estado desconhecido."),
+            ...wanFields.map(([idx,label,min,max,help])=>y(prInput,{key:label,label,modelValue:draft.value[idx],"onUpdate:modelValue":v=>draft.value[idx]=v,type:"number",min:String(min),max:String(max),step:"1",disabled:busy.value||!editable.value||Number(draft.value[7])!==1,"helper-text":help})),
+            !editable.value?D("p",{class:"text-sm text-tertiary-neutral"},"Somente superusuários podem modificar os limites."):null,
+            !valid.value?D("p",{role:"alert",class:"text-sm"},"Informe números inteiros dentro dos limites."):null,
+            D("div",{class:"flex flex-wrap gap-3"},[
+                y(prButton,{kind:"primary",type:"submit",disabled:busy.value||!editable.value||!valid.value||!dirty.value,loading:busy.value},{default:()=>"Salvar"}),
+                y(prButton,{kind:"secondary",type:"button",disabled:busy.value||!editable.value,onClick:()=>{draft.value=defaults.map(String);message.value=""}},{default:()=>"Usar padrões"})
+            ])
+        ]),
+        y(prButton,{kind:"secondary",type:"button",disabled:busy.value,onClick:load},{default:()=>"Recarregar"})
+    ])]});
+}});

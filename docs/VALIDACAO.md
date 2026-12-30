@@ -1,58 +1,22 @@
-# Validação e limitações
+# Validação 1.2.0
 
-## Evidência no equipamento de referência
+Testes offline realizados nos arquivos originais fornecidos do build ns-ui 2.33.2-r1. Não houve acesso SSH ao Homelab-FW, nem teste real de falha no firewall. Ao instalar, o pacote testa o parser json_v2, confirma séries da revisão nova, valida regras com vmalert -dryRun e confirma o grupo e autorização RPC. Após essa compilação, o operador confirmou que a versão 1.2.0 funcionou no Homelab-FW. Isso confirma a instalação e o funcionamento reportado, não uma homologação completa de todos os cenários ou equipamentos.
 
-O operador confirmou o funcionamento dos dois pacotes (Temperature 1.0.6-r0 e Energy 1.0.1-r0) no NethSecurity 8.9.0, ns-ui 2.33.2-r1, Intel Celeron J1900 x86_64, kernel 6.12.112. No caso de Energy, a rotina de instalação confirmou a leitura RAPL, o parser json_v2 e a presença das amostras no VictoriaMetrics. A validação no firewall foi realizada pelo operador, não por acesso remoto do gerador dos arquivos.
+Execute os testes de cada módulo e a migração dos APKs com apk-tools 3.x, incluindo os arquivos anteriores de Temperature 1.0.10, Energy 1.0.5 e Network Health 1.1.0. O teste de instalação de pacotes offline usa dependências simuladas e scripts desativados; não substitui o teste dos hooks no firewall.
 
-Um exemplo de saída observada, sem identificadores de rede:
+Casos principais: origem WAN por IP e rota por interface, erro Invalid argument, Host Unreachable, métrica atrasada 39 s e série realmente antiga, não uso indevido de outra rota, falha dupla ICMP/DNS, ICMP parcial, DNS alcançável com ICMP bloqueado, DNS timeout/erro, link inativo sem sonda, estado indeterminado, cache sem duplicar amostras, retorno observado, cobertura histórica, migração de regras e restauração, integração térmica e RAPL, RPC superusuário, configurações do frontend.
 
-```text
-Parser: json_v2
-Estado: ativo
-Fonte: Intel RAPL, pacote CPU/SoC. Não é o consumo total na tomada.
-package package-0 faixa do contador: 137438953440 µJ
-core core faixa do contador: 137438953440 µJ
-Pacote CPU/SoC: 0.577 W
-Núcleos (incluídos): 0.383 W
-```
+## Homologação sugerida
 
-Os valores acima são uma amostra específica, não uma expectativa de consumo para outros equipamentos. Não há medições de toda a fonte de alimentação.
+1. Backup e SSH acessível pela LAN; instale os três APKs juntos.
+2. Confira status dos três complementos, limites existentes e Gateway com o endereço de origem da WAN e estado reply.
+3. Confirme a WAN com respostas e RTT coerentes, gráficos nativos e novos, disponibilidade inicial com baixa cobertura (esperado).
+4. Apenas em janela de manutenção, teste interrupção entre switch e modem; mantenha o gerenciamento pela LAN. A WAN deve ficar sem resposta externa e o alerta crítico deve entrar em firing após a duração configurada e atraso de avaliação/ingestão. O carrier LACP pode continuar ativo. Teste a volta e confirme que o alerta sai após avaliação e gráfico registra retorno quando as observações forem consecutivas.
+5. Se alguma sonda ficar inconclusiva, verifique origem, rota e mensagens; não desabilite independência da WAN para mascarar falha.
 
-## Testes offline
+## Resultado local
 
-- Temperature 1.0.6: 43 testes Python executados com os originais do build fornecidos pelo operador e fontes anteriores necessárias aos testes de migração, além do teste Node do formulário térmico.
-- Energy 1.0.1: 26 testes Python, inclusive fallback de parser, contrato JSON, TOML, leitura de contadores simulados, consultas, ativação e rollback.
-- Pacotes APK v3: verificação, instalação, atualização e remoção em raiz isolada usando dependências fictícias, sem scripts de manutenção, para validar o formato e os arquivos. Não instale os pacotes fictícios no firewall.
-- A cópia disponibilizada neste repositório preserva os APKs que foram homologados. Não foram alterados os fontes executáveis nem recompilados os binários para esta organização.
-
-Para executar os testes públicos:
-
-```sh
-python3 temperature/tests/test_extension.py
-node temperature/tests/test_ui.cjs
-python3 energy/tests/test_energy.py
-sh tools/verify-packages.sh
-```
-
-A integração térmica completa requer arquivos originais de um build autorizado e, para testes de migração, fontes históricas. Esses arquivos não são redistribuídos. Os testes que dependem de originais são ignorados quando eles não são informados.
-
-Para testes de APK usando apenas os binários publicados em uma raiz temporária, copie-os para os diretórios de build esperados (sem instalar no host):
-
-```sh
-mkdir -p temperature/dist energy/dist
-cp packages/projeto-root-nethsecurity-temperature-1.0.6-r0.apk* temperature/dist/
-cp packages/projeto-root-nethsecurity-energy-1.0.1-r0.apk* energy/dist/
-APK=/caminho/absoluto/para/apk unshare -Ur sh temperature/tests/test-apk.sh
-APK=/caminho/absoluto/para/apk \
-  THERMAL_APK="$PWD/packages/projeto-root-nethsecurity-temperature-1.0.6-r0.apk" \
-  unshare -Ur sh energy/tests/test-apk.sh
-```
-
-## Limitações
-
-- Patches específicos de uma compilação de ns-ui; firmware futuro exige nova análise. O instalador se recusa a alterar arquivos desconhecidos.
-- Regras de sensores ausentes projetadas para quatro núcleos e dois sensores SoC do equipamento de referência.
-- Energy validado em sistema de um único pacote RAPL. O core é opcional e não se soma ao pacote; outros domínios e múltiplos sockets não são suportados.
-- O histórico segue a retenção do VictoriaMetrics, com consultas de até sete dias e lacunas sem preenchimento.
-- Sem medição na tomada, tarifação elétrica, estimativa de consumo total ou alertas energéticos nesta versão.
-- Sem assinatura de publicador nos APKs disponibilizados; o checksum não garante autenticidade do mantenedor. A assinatura deve ser preparada para distribuição pública conforme o guia de publicação.
+- 124 testes Python aprovados: 48 Temperature, 26 Energy, 25 Network Health, 10 alertas/gateway, 3 RPC, 12 WAN.
+- Três suítes JavaScript aprovadas e sintaxe dos bundles gerados verificada.
+- Três APKs verificados com apk-tools 3.x e compatibilidade de formato 3.0.5.
+- Simulação de atualização conjunta de 1.0.10 / 1.0.5 / 1.1.0 para 1.0.11 / 1.0.6 / 1.2.0 e remoção independente de Network Health: aprovada (hooks desabilitados, dependências simuladas).

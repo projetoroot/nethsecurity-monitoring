@@ -1,0 +1,28 @@
+{
+  "version": "ns-ui-2.33.2-r1",
+  "files": {
+    "usr/libexec/rpcd/ns.telegraf": {
+      "original": "848742496491fd0d885d5f3e9b7deddecb17ce0902094388631ad8c49146f41e",
+      "patched": "438b8040439f80fb544e87168e256522ad965a064fe1676f7cf4722fa24a258d"
+    },
+    "usr/libexec/rpcd/ns.dashboard": {
+      "original": "ba209925b84592cba1f6c1bd99ecd81dde17d6e3e3517b38077ec6ec3b1ebd3e",
+      "patched": "be4c9e232720109fe71057c15387e671f769974f34359f8c3345b28dceac04ba"
+    },
+    "www-ns/assets/MetricsView-wg46znQH.js": {
+      "original": "38e61b4598c826087aafbeeb5068e6f3aa56b898f1725df0226a0ff586b5d640",
+      "patched": "727532d68e8b28c86b5044c2230d123bc0fe490aff3d16b7b3a9d88be0ca06e5"
+    },
+    "www-ns/assets/StandaloneDashboardView-CbSbhgNT.js": {
+      "original": "2a55645b2328519a33ec1e8b3d6d78d0b109b8f39ba82157a9ed92fb84b0a64d",
+      "patched": "31ea47a23b6404dc93f0bcac9ea3e535b14e7e9646bb1ad202e5685d46202e4b"
+    }
+  },
+  "guards": {
+    "www-ns/index.html": "4959eb8467e228441fa9905c28b754187d3d911ea970c365171d7b0d1448d853",
+    "www-ns/assets/index-DqHnF4Ad.js": "6d3508e030a96840b29886b9fb438e39fd60098045f542574176174483efa02d",
+    "www-ns/assets/TimeLineChart-DXaO-WRt.js": "4531327aa2ac59355be420cbbe90d3679dc6e5d8fb6362b5fa5ff8f9b5aed3b7",
+    "usr/share/rpcd/acl.d/ns.telegraf.json": "336a291373b5d099c348ec84ccfaacdc64742fb44f5e15dccd6f2e0209ffdbc0",
+    "usr/share/rpcd/acl.d/ns.dashboard.json": "9d86c7bc4d458f492d749fc321dc06dd9dc3d538f04d3d0638bedbdea48039f7"
+  }
+}

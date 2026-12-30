@@ -3,19 +3,19 @@
   "files": {
     "usr/libexec/rpcd/ns.telegraf": {
       "original": "848742496491fd0d885d5f3e9b7deddecb17ce0902094388631ad8c49146f41e",
-      "patched": "b2df37bb33ca62b95a397efe527535ac948548a905e939c460ff51424344b904"
+      "patched": "a8d21cc061a433092cdd9acd038f9b269f95cd3c7d367c6bfbe40bd20e7818b8"
     },
     "usr/libexec/rpcd/ns.dashboard": {
       "original": "ba209925b84592cba1f6c1bd99ecd81dde17d6e3e3517b38077ec6ec3b1ebd3e",
-      "patched": "715ca1ae748e7554f1d465223d1ed6757aece0706411b72f9227ac65da63e32d"
+      "patched": "be4c9e232720109fe71057c15387e671f769974f34359f8c3345b28dceac04ba"
     },
     "www-ns/assets/MetricsView-wg46znQH.js": {
       "original": "38e61b4598c826087aafbeeb5068e6f3aa56b898f1725df0226a0ff586b5d640",
-      "patched": "530d3d6a451e81a341584558d5cbffb44c6432d0acf2081cbe38110bfb71ebee"
+      "patched": "534ac53d4b878d34d8513905eb674274113183329d8a07907dcb89a70a4b985f"
     },
     "www-ns/assets/StandaloneDashboardView-CbSbhgNT.js": {
       "original": "2a55645b2328519a33ec1e8b3d6d78d0b109b8f39ba82157a9ed92fb84b0a64d",
-      "patched": "5d0f3056b27abdefed9f2c18b2acd90d3080b264390a7cb8d80410b818b5d1b9"
+      "patched": "1710977b2a2f882935cf05696e5c1eb875a0c8e35bda2097168f85d2b3ab3797"
     }
   },
   "guards": {

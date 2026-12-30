@@ -102,3 +102,18 @@ python3 /mnt/data/nethsecurity-temperature/apk-gerencia/recovery-1.0.6-r0/instal
 Execute apenas se o estado e o backup correspondem à instalação original gerenciada e a partição de dados estiver montada. Se houver divergência, pare e preserve o backup. Não edite os hashes para contornar bloqueios. Se a remoção do Energy falhar, verifique se o fragmento gerenciado permanece ativo; não remova configurações nativas.
 
 O projeto não substitui o backup completo do firewall. Antes de qualquer atualização de firmware, remova Energy, restaure Temperature e remova o APK térmico.
+
+## Network Health 1.2.0
+
+A integração de rede reutiliza a ponte da base Temperature. O coletor separado roda via input exec Telegraf a cada 10 s e utiliza a revisão 120. Lê sysfs, /proc/net/bonding, endereçamento, topologia e contadores; não modifica a rede. Campos de estado e amostras de sondas são gravados em VictoriaMetrics no banco os-metrics. A sondagem é feita aproximadamente a cada 30 s; a repetição de estados em cache não gera amostras duplicadas de disponibilidade.
+
+| Local | Finalidade |
+|---|---|
+| /usr/bin/nethsecurity-network-health | CLI |
+| /usr/lib/projeto-root-nethsecurity-network-health/ | Código do coletor, regras e consultas |
+| /etc/telegraf.conf.d/projeto-root-network-health.conf | Fragmento Telegraf |
+| /etc/vmalert/rules/projeto-root-network-health.yaml | Regras e parâmetros gerenciados |
+| /mnt/data/nethsecurity-network-health/ | Estado persistente e configurações |
+| /tmp/projeto-root-network-health/ | Snapshot local |
+
+A coleta WAN IPv4 seleciona endereço de origem, confirma decisão do kernel para a interface e faz ICMP/DNS por origem validada. Ausência de prova da rota ou erro de execução é inconclusivo; não altera tabelas, rotas, regras de firewall ou DNS nativo. Limites de 4 gateways e 4 WANs. O novo RPC de leitura permite consultar disponibilidade estimada em 24h/7d/30d com cobertura histórica; pr-network-get/set usa os mecanismos nativos de autorização de superusuário para escrita. A latência de visibilidade do VictoriaMetrics é tratada apenas na consulta de status sem modificar o banco. Ver [Network Health](../network-health/README.md) para todas as métricas, limitações e comandos.

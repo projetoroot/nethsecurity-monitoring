@@ -18,7 +18,7 @@ fi
 umask 077
 mkdir -p "$state"
 chmod 700 "$state"
-recovery="$state/recovery-1.0.6-r0"
+recovery="$state/recovery-1.0.11-r0"
 if [ ! -d "$recovery" ]; then
   temp=$(mktemp -d "$state/.recovery-XXXXXX")
   cp -R "$base/." "$temp/"

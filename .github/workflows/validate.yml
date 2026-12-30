@@ -22,7 +22,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify release checksums and compatibility manifest
+      - name: Install offline test dependencies
+        run: python3 -m pip install PyYAML==6.0.2
+      - name: Verify release checksums and compatibility manifests
         run: sh tools/verify-packages.sh
       - name: Temperature public unit tests
         run: python3 temperature/tests/test_extension.py
@@ -30,3 +32,13 @@ jobs:
         run: node temperature/tests/test_ui.cjs
       - name: Energy unit tests
         run: python3 energy/tests/test_energy.py
+      - name: Network Health unit tests
+        run: |
+          python3 network-health/tests/test_network.py
+          python3 network-health/tests/test_alerts.py
+          python3 network-health/tests/test_wan.py
+          python3 network-health/tests/test_rpc.py
+      - name: Network Health UI simulations
+        run: |
+          node network-health/tests/test_ui.cjs
+          node network-health/tests/test_settings_ui.cjs

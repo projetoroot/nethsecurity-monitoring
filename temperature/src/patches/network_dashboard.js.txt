@@ -1,0 +1,19 @@
+const PRNetworkCard=H({__name:"PRNetworkCard",props:{health:{}},setup(props){const value=v=>v==null?"–":String(v);const colors={healthy:"text-green-700 dark:text-green-400",degraded:"text-yellow-700 dark:text-yellow-400",down:"text-red-700 dark:text-red-400"};return ()=>!props.health?null:B("section",{class:"py-3 space-y-2"},[
+    B("div",{class:"font-semibold"},"Network Health"),
+    !props.health.available?B("p",{class:"text-xs text-tertiary-neutral"},"Sem dados recentes"):B("div",{class:"space-y-2"},[
+      B("div",{class:"grid grid-cols-2 gap-x-4 gap-y-2"},[
+        ...[["NICs com link",props.health.summary.interfaces_admin_up===0?(props.health.summary.interfaces_total===0?"Não detectadas":"Nenhuma ativa"):value(props.health.summary.interfaces_up)+"/"+value(props.health.summary.interfaces_admin_up)],["LACP",props.health.summary.lacp_total===0?"Não configurado":value(props.health.summary.lacp_healthy)+"/"+value(props.health.summary.lacp_total)],["VLANs",value(props.health.summary.vlans)],["Bridges",value(props.health.summary.bridges)]].map(([label,v])=>B("div",{key:label},[B("div",{class:"text-xs text-tertiary-neutral"},label),B("div",{class:"text-base font-semibold"},v)]))
+      ]),
+      ...(props.health.bonds??[]).map(b=>B("div",{key:b.name,class:"flex items-center justify-between gap-2 text-xs"},[B("span",null,b.name+(b.zone?" ("+b.zone+")":"")),B("span",{class:"font-semibold "+(colors[b.status]??"")},b.lacp?(b.members_active==null?"–":b.members_active)+"/"+b.members_total+" · "+(b.capacity_mbps==null?"–":b.capacity_mbps+" Mbps"):b.active_backup?"Ativa: "+value(b.active_slave):"Não LACP")])),
+      ...(props.health.wan??[]).map(w=>B("div",{key:"wan-"+w.iface,class:"space-y-1 pt-1"},[
+        B("div",{class:"flex items-center justify-between gap-2 text-xs"},[B("span",null,"WAN "+w.iface),B("span",{class:"font-semibold "+(w.internet_fault===0?colors.healthy:w.internet_fault===1?colors.down:"text-gray-500 dark:text-gray-400")},w.internet_fault===0?(w.state==="dns_only"?"Acessível via DNS":"Acessível"):w.state==="link_down"?"Link inativo":w.internet_fault===1?"Sem resposta externa":"Inconclusivo")]),
+        B("div",{class:"grid grid-cols-2 gap-x-4 gap-y-1 text-xs"},[
+          B("span",{class:"text-tertiary-neutral"},"Perda ICMP: "+(w.loss_pct==null?"–":w.loss_pct+"%")),
+          B("span",{class:"text-tertiary-neutral"},"RTT: "+(w.rtt_ms==null?"–":new Intl.NumberFormat("pt-BR",{maximumFractionDigits:1}).format(w.rtt_ms)+" ms")),
+          B("span",{class:"text-tertiary-neutral"},"DNS: "+(w.dns_fault===0?"Responde":w.dns_fault===1?"Falha":"Inconclusivo")),
+          B("span",{class:"text-tertiary-neutral"},"Gateway: "+((props.health.gateway_probes??[]).filter(g=>g.iface===w.iface).some(g=>g.state==="reply")?"Responde":(props.health.gateway_probes??[]).filter(g=>g.iface===w.iface).some(g=>g.state==="no_reply")?"Sem resposta":"–"))
+        ])
+      ])),
+      B("div",{class:"text-xs text-tertiary-neutral"},"Detalhes: Monitoring / Metrics / Network Health")
+    ])
+])}});

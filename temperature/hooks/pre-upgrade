@@ -4,4 +4,4 @@
 # migration, which never changes unknown patch hashes.
 set -eu
 [ -z "${IPKG_INSTROOT:-}" ] || exit 0
-echo "Projeto Root: integração opcional de energia será validada após instalar o pacote."
+echo "Projeto Root: integração opcional de energia e rede será validada após instalar o pacote."

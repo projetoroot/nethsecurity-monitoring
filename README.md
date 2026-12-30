@@ -1,266 +1,166 @@
 # Projeto Root | NethSecurity Monitoring
 
-Monitoramento de temperatura e energia do processador diretamente no Dashboard e em Monitoring > Metrics do NethSecurity.
+**Temperature 1.0.11 · Energy 1.0.6 · Network Health 1.2.0**
 
-[![NethSecurity 8.9.0](https://img.shields.io/badge/NethSecurity-8.9.0-008ba3)](https://www.nethsecurity.org/)
-[![Temperature 1.0.6](https://img.shields.io/badge/Temperature-1.0.6--r0-orange)](packages/)
-[![Energy 1.0.1](https://img.shields.io/badge/Energy-1.0.1--r0-green)](packages/)
-[![APK v3](https://img.shields.io/badge/APK-v3-blue)](https://openwrt.org/docs/guide-user/additional-software/apk)
+Português (Brasil) | [English](README.en.md)
 
-**Português (Brasil)** | [English](README.en.md)
+Monitoramento de temperatura, consumo energético do processador, saúde de interfaces de rede e conectividade WAN, integrado ao Dashboard e à página Metrics.
 
-## Sobre o projeto / About
+[Site oficial do NethSecurity](https://www.nethsecurity.org/) | [Projeto Root](https://github.com/projetoroot)
 
-O NethSecurity é um firewall de código aberto baseado no OpenWrt. Esta extensão do **Projeto Root** adiciona informações de hardware à interface web, aproveitando o Telegraf, o VictoriaMetrics e o vmalert que já existem no sistema, sem precisar instalar Grafana ou um servidor externo de monitoramento.
+Extensão comunitária para NethSecurity 8.9.0 x86_64, ns-ui 2.33.2-r1 (build exato validado pelos hashes), apk-tools 3.0.5, Telegraf json_v2, VictoriaMetrics e vmalert. Distribuição comunitária de homologação: funcionamento confirmado pelo operador no ambiente de referência. Outros builds não foram homologados. Nenhuma alteração de firewall, UCI, rotas, VLANs, interfaces, bonds ou política MultiWAN.
 
-The project adds CPU temperature and Intel RAPL power/energy monitoring to the existing NethSecurity web interface using its native monitoring stack.
+## Interface
 
-- Site oficial do NethSecurity: <https://www.nethsecurity.org/>
-- Repositório oficial: <https://github.com/NethServer/nethsecurity>
-- Projeto Root: <https://github.com/projetoroot>
+![Dashboard e gráficos das primeiras extensões](images/Dashbord-Monitoramento.png)
 
-> [!IMPORTANT]
-> Extensão comunitária, não oficial e não vinculada à Nethesis. Os APKs disponíveis foram validados no ambiente de homologação NethSecurity 8.9.0 com Intel Celeron J1900. A compatibilidade depende da compilação exata da interface; não instale em outro build sem validação. Os pacotes desta publicação inicial são **não assinados**.
+*Captura da publicação anterior, com Temperature e Energy. As novas abas, os alertas e os indicadores WAN da versão 1.2.0 são descritos abaixo.*
 
-## Dashboard / Gráficos
-
-<p align="center">
-  <img src="images/Dashbord-Monitoramento.png" alt="Projeto Root - NethSecurity Monitoring" width="900">
-</p>
-
-## Recursos / Features
-
-| Local | Temperature | Energy |
-| --- | --- | --- |
-| Dashboard | CPU média, CPU máxima, SoC média e limite crítico da CPU informado pelo hardware | Potência recente do pacote CPU/SoC e dos núcleos, em W |
-| Monitoring > Metrics > Charts | Temperatura média/máxima e temperatura individual por sensor, em °C | Potência média por intervalo (W) e energia medida do pacote por intervalo (Wh) |
-| Monitoring > Metrics > Alerts | Alertas térmicos e de sensores indisponíveis | Não adiciona alertas nesta versão |
-| Monitoring > Metrics > Configuração térmica | Ajuste dos limites de alerta por superusuário | Não aplicável |
-| Terminal | CLI de consulta, configuração, backup e rollback | CLI de consulta, diagnóstico, ativação e desativação |
-
-O pacote **Temperature** também prepara a integração opcional com Energy. É possível utilizar apenas Temperature; Energy requer Temperature 1.0.6-r0 previamente ativo.
-
-O Intel RAPL mede apenas os domínios energéticos do processador. Os núcleos estão incluídos no pacote CPU/SoC e **não devem ser somados** ao valor do pacote. O Energy não mede a energia total consumida pela placa-mãe, interfaces de rede, discos ou fonte de alimentação. Medição na tomada e cálculo de custo de eletricidade não fazem parte desta versão.
-
-## Versões disponíveis / Downloads
+## Pacotes
 
 | Pacote | Versão | APK | SHA-256 |
-| --- | --- | --- | --- |
-| NethSecurity Temperature | 1.0.6-r0 | [Download](packages/projeto-root-nethsecurity-temperature-1.0.6-r0.apk) | [Checksum](packages/projeto-root-nethsecurity-temperature-1.0.6-r0.apk.sha256) |
-| NethSecurity Energy | 1.0.1-r0 | [Download](packages/projeto-root-nethsecurity-energy-1.0.1-r0.apk) | [Checksum](packages/projeto-root-nethsecurity-energy-1.0.1-r0.apk.sha256) |
+|---|---|---|---|
+| Temperature | 1.0.11-r0 | [Download](packages/projeto-root-nethsecurity-temperature-1.0.11-r0.apk) | [Checksum](packages/projeto-root-nethsecurity-temperature-1.0.11-r0.apk.sha256) |
+| Energy | 1.0.6-r0 | [Download](packages/projeto-root-nethsecurity-energy-1.0.6-r0.apk) | [Checksum](packages/projeto-root-nethsecurity-energy-1.0.6-r0.apk.sha256) |
+| Network Health | 1.2.0-r0 | [Download](packages/projeto-root-nethsecurity-network-health-1.2.0-r0.apk) | [Checksum](packages/projeto-root-nethsecurity-network-health-1.2.0-r0.apk.sha256) |
 
-[Histórico de versões](CHANGELOG.md) · [Todos os hashes](packages/SHA256SUMS)
+[SHA256SUMS da distribuição atual](packages/SHA256SUMS) | [Releases](https://github.com/projetoroot/nethsecurity-monitoring/releases) | [Histórico de versões](CHANGELOG.md)
 
-## Requisitos / Requirements
+O repositório contém fontes separados por módulo, os APKs da distribuição atual e seus hashes. Energy e Network Health dependem exatamente de Temperature 1.0.11-r0; mantenha versões compatíveis.
 
-| Componente | Ambiente validado |
-| --- | --- |
-| Firewall | NethSecurity 8.9.0 |
-| Interface web | ns-ui 2.33.2-r1, com hashes de arquivos aprovados pelo instalador |
-| Arquitetura | x86_64 |
-| Gerenciador | apk-tools 3.0.5, formato APK v3 |
-| Monitoramento nativo | Telegraf 1.40.4 personalizado, VictoriaMetrics, vmalert e ubus |
-| Python | Python 3 disponível no sistema |
-| Armazenamento | Partição persistente `/mnt/data` montada |
-| Temperature | Sensores `lm-sensors` e métricas térmicas recentes em VictoriaMetrics |
-| Energy | Intel RAPL, contador `package-0` e opcionalmente `core`, parser exec compatível |
+## Instalação e atualização
 
-O hardware de referência é um Intel Celeron J1900, kernel 6.12.112, com quatro sensores de núcleo e dois sensores de SoC. As regras de sensores indisponíveis correspondem a esse perfil. Outras CPUs, identificadores de sensores ou versões de firmware não foram homologados.
+### 1. Verificar os requisitos
 
-## Instalação / Installation
+Execute como root por SSH no NethSecurity:
 
-As instruções devem ser executadas como **root**, via SSH no NethSecurity.
+    uname -m
+    apk --version
+    apk info -L ns-ui | head -1
+    grep ' /mnt/data ' /proc/mounts
+    apk add lm-sensors
+    sensors
 
-Mantenha uma sessão SSH aberta e o backup da configuração do firewall atualizado. A instalação pode recarregar o rpcd, o vmalert e, quando necessário, o Telegraf. A sessão web pode sofrer uma interrupção temporária. Não é necessário modificar regras de firewall ou reiniciar o appliance.
+Hardware de referência: Intel Celeron J1900, x86_64, kernel 6.12.112, NethSecurity 8.9.0, ns-ui 2.33.2-r1, Telegraf 1.40.4 personalizado. A validação depende dos hashes exatos dos arquivos de interface. A base exige sensores válidos no VictoriaMetrics. O Energy exige Intel RAPL: confira com a CLI de diagnóstico ou em /sys/class/powercap. Outras CPUs, sensores e builds precisam de homologação.
 
-### 1. Verificar o ambiente e os sensores
+### 2. Baixar e instalar as versões juntas
 
-```sh
-uname -m
-apk --version
-apk info -L ns-ui | head -1
-grep ' /mnt/data ' /proc/mounts
+Faça backup pelo System > Backup and restore e mantenha SSH aberto. Não desative os complementos antes de atualizar da versão 1.1.0. Os limites existentes (incluindo os dois controles do gateway) são preservados. A versão 1.0.11 altera apenas os dois bundles de UI e ns.telegraf; ns.dashboard permanece inalterado. O novo RPC de leitura exige registrar novamente o rpcd uma vez. O instalador pode reiniciar somente Telegraf se a coleta não for confirmada no prazo. Uma sessão web poderá expirar.
 
-apk add lm-sensors
-sensors
-```
+Baixe os arquivos diretamente do branch main do GitHub. Os links desta versão só ficam disponíveis após a publicação.
 
-Se `sensors` não apresentar temperaturas válidas, investigue os drivers e o hardware antes de instalar Temperature. Aguarde os sensores aparecerem nas métricas do Telegraf; a extensão exige amostras recentes no VictoriaMetrics.
+    mkdir -p /mnt/data/projeto-root-monitoring-1.2.0 &&
+    cd /mnt/data/projeto-root-monitoring-1.2.0 &&
+    BASE="https://raw.githubusercontent.com/projetoroot/nethsecurity-monitoring/main/packages" &&
+    wget -O SHA256SUMS "$BASE/SHA256SUMS" && \
+    wget -O projeto-root-nethsecurity-temperature-1.0.11-r0.apk "$BASE/projeto-root-nethsecurity-temperature-1.0.11-r0.apk" && \
+    wget -O projeto-root-nethsecurity-energy-1.0.6-r0.apk "$BASE/projeto-root-nethsecurity-energy-1.0.6-r0.apk" && \
+    wget -O projeto-root-nethsecurity-network-health-1.2.0-r0.apk "$BASE/projeto-root-nethsecurity-network-health-1.2.0-r0.apk" && \
+    sha256sum -c SHA256SUMS && \
+    apk add --allow-untrusted \
+      ./projeto-root-nethsecurity-temperature-1.0.11-r0.apk \
+      ./projeto-root-nethsecurity-energy-1.0.6-r0.apk \
+      ./projeto-root-nethsecurity-network-health-1.2.0-r0.apk
 
-Para verificar se a CPU oferece Intel RAPL:
+Instale os três juntos para manter dependências compatíveis. Para instalar somente Temperature e/ou Network Health, baixe os APKs desejados e seus checksums individuais da tabela; verifique cada arquivo com sha256sum -c e instale os módulos selecionados juntos. Não use SHA256SUMS para verificar uma seleção parcial. Se algum complemento já estiver instalado, atualize-o junto ou remova-o antes de atualizar a base. A base ainda exige lm-sensors e uma instalação térmica funcional; /mnt/data deve estar montado. Use --allow-untrusted apenas para arquivos locais verificados obtidos por canal confiável. Não desabilite a validação global do APK.
 
-```sh
-for zone in /sys/class/powercap/intel-rapl:0 /sys/class/powercap/intel-rapl:0:0; do
-    [ -r "$zone/energy_uj" ] || continue
-    echo "$zone"
-    cat "$zone/name" "$zone/energy_uj" "$zone/max_energy_range_uj"
-done
-```
+    sleep 35
+    nethsecurity-temperature status
+    nethsecurity-energy status
+    nethsecurity-network-health status
+    nethsecurity-network-health alerts
 
-Se o domínio do pacote não estiver disponível, instale apenas Temperature.
+O apk pode registrar um pacote mesmo se um hook falhar. Em caso de erro, não force substituição nem dependências: confira os status. Ctrl+F5 e autentique-se novamente se necessário.
 
-### 2. Baixar os arquivos via wget e instalando
-Execute como root, via SSH no NethSecurity:
+### 3. Verificar após a instalação
 
-```sh
-cd /mnt/data && \
-wget -O projeto-root-nethsecurity-temperature-1.0.6-r0.apk https://raw.githubusercontent.com/projetoroot/nethsecurity-monitoring/main/packages/projeto-root-nethsecurity-temperature-1.0.6-r0.apk && \
-wget -O projeto-root-nethsecurity-temperature-1.0.6-r0.apk.sha256 https://raw.githubusercontent.com/projetoroot/nethsecurity-monitoring/main/packages/projeto-root-nethsecurity-temperature-1.0.6-r0.apk.sha256 && \
-sha256sum -c projeto-root-nethsecurity-temperature-1.0.6-r0.apk.sha256 && \
-apk add --allow-untrusted ./projeto-root-nethsecurity-temperature-1.0.6-r0.apk && \
-nethsecurity-temperature status
-```
+Confirme os status exibidos acima. O retorno de uma sonda WAN inconclusiva não significa que a Internet caiu; confira a origem e a rota.
 
-Após a instalação, pressione **Ctrl + F5** na interface web.
+## Onde encontrar
 
-> [!WARNING]
-> Os pacotes desta versão não possuem assinatura digital.
-> Confira os hashes por uma fonte confiável e utilize
-> `--allow-untrusted` somente para estes APKs.
+- **Dashboard:** resumo de NICs, LACP, VLAN, bridge e WAN: alcance externo, gateway, perda ICMP, RTT e DNS.
+- **Monitoring > Metrics > Network Health:** detalhes por WAN, origem dos testes, último retorno observado e consulta sob demanda de disponibilidade em 24h, 7d e 30d.
+- **Monitoring > Metrics > Charts:** histórico de disponibilidade, perda, latência, respostas DNS e retornos observados, além dos gráficos anteriores.
+- **Monitoring > Metrics > Configuração de rede:** controles e limites, apenas superusuário pode gravar.
+- **Monitoring > Metrics > Alerts:** alertas ativos em firing pelo vmalert. O envio externo depende do notifier já configurado; o pacote não cria notificações por e-mail/Telegram.
 
-## Utilização / Usage
+## Temperature e Energy
 
-### Dashboard
+O Dashboard térmico apresenta CPU média, CPU máxima, SoC média e limite crítico informado pelo hardware; Charts contém os sensores individuais e o histórico. Em **Configuração térmica** o superusuário pode editar os limites preventivos (padrões 70/80/90 °C, respectivamente 5 minutos, 2 minutos e 30 segundos), sem alterar o limite físico da CPU.
 
-Na seção System são exibidos dois blocos compactos:
+Energy apresenta potência do pacote CPU/SoC e dos núcleos em watts, além do histórico em W e Wh. O Intel RAPL não mede o consumo total da placa, discos, NICs e fonte; os núcleos já estão incluídos no pacote e não devem ser somados ao valor do pacote. Não há cálculo de custo da tomada nesta versão.
 
-- **Monitoramento térmico**: CPU média, CPU máxima, SoC média e limite crítico da CPU.
-- **Energia do processador**: pacote CPU/SoC e núcleos, em watts. Esse bloco aparece somente com Energy ativo.
+Veja [Temperature](temperature/README.md) e [Energy](energy/README.md) para comandos de administração.
 
-O Dashboard não apresenta as temperaturas individuais, que ficam na página de métricas.
+## Alertas de rede
 
-### Monitoring > Metrics
+| Condição | Padrão | Severidade |
+|---|---|---|
+| Link físico inativo | 60 s | critical |
+| LACP degradado / sem membros | 60 s | warning / critical |
+| CRC RX novo | 10 em 5 min, condição por 30 s | warning |
+| Quedas físicas | 3 em 10 min, condição por 30 s | warning |
+| Gateway sem resposta | 90 s, alerta inicialmente desativado; mantém configuração anterior | warning |
+| Gateway ICMP inconclusivo | 90 s com teste habilitado | warning |
+| WAN sem conectividade externa | 60 s | critical |
+| Perda ICMP média > 20% | Condição por 120 s, média móvel 2 min, no mínimo 3 amostras | warning |
+| Latência WAN > 100 ms | 120 s | warning |
+| DNS externo sem resposta válida | 60 s | warning |
+| Teste WAN inconclusivo / DNS inconclusivo com WAN acessível | 90 s | warning |
+| Coletor sem dados | Ausência 2 min, condição por mais 30 s | warning |
 
-- **Charts**: use o período nativo para visualizar até sete dias de histórico. Os gráficos de temperatura e energia ocultam a legenda permanente e apresentam os nomes e valores pelo tooltip (passe o mouse sobre as linhas).
-- **Alerts**: lista os alertas pendentes e ativos avaliados pelo vmalert.
-- **Configuração térmica**: ajuste os limites de temperatura com uma conta de superusuário. Clique em **Salvar** para aplicar. A ação de usar padrões preenche o formulário, mas não grava até salvar.
+As sondas IPv4 WAN vêm habilitadas, com alertas associados. O teste envia uma tentativa ICMP e uma consulta DNS A google.com UDP/53 a 1.1.1.1 e 8.8.8.8 por WAN elegível, aproximadamente a cada 30 s. Os destinos são fixos nesta versão. Se a política da organização proibir consultas externas, desative o monitoramento WAN na aba Configuração de rede ou por CLI:
 
-O complemento Energy coleta a cada 10 segundos. Os valores históricos em Wh representam a energia efetivamente medida em cada intervalo concluído; lacunas não são preenchidas com zeros ou estimativas. A retenção dos dados segue a configuração nativa do VictoriaMetrics.
+    nethsecurity-network-health set-alerts --wan-enabled 0
 
-### Alertas térmicos
+Um teste usa o endereço IP de origem atribuído à interface, verifica o resultado de ip route get com origem explícita e nunca tenta outra interface sem origem explícita. A decisão de rota precisa corresponder à WAN; uma política marcada, sem rota confirmável, é inconclusiva (não se altera roteamento). Máximo quatro WANs e quatro gateways testados. Gateway IPv6 link-local requer suporte do ip/ping do equipamento; conectividade WAN externa nesta versão é IPv4.
 
-| Nível | Limite inicial | Tempo mínimo |
-| --- | --- | --- |
-| Atenção | 70 °C | 5 minutos |
-| Crítico | 80 °C | 2 minutos |
-| Emergência | 90 °C | 30 segundos |
+A WAN é acessível se houver pelo menos uma resposta ICMP ou DNS válida. Ambos os destinos e os dois protocolos precisam falhar para concluir indisponibilidade externa, ou o carrier estar inativo. Falha isolada de ICMP com DNS funcional não é tratada como Internet totalmente indisponível. DNS UDP externo não mede o resolvedor local, DoH/DoT, TCP/HTTPS, nem todos os serviços; políticas de NAT/firewall podem interceptar consultas. A perda ICMP é calculada somente quando ambos os testes são conclusivos, em passos de 50% por ciclo; médias de múltiplos ciclos oferecem granularidade superior. Latência é a média dos destinos ICMP que responderam. Operações com erro, rota inconclusiva ou dados ausentes nunca são convertidas em zero.
 
-A regra também identifica o alarme térmico físico (quando exposto pelo sensor) e a falta de amostras dos seis sensores do equipamento de referência. Os limites são preventivos e não substituem as especificações do processador; o valor de limite crítico exibido no Dashboard vem do hardware, quando informado.
+Alertas são avaliados a cada 30 s. Após a detecção há duração configurada, atraso de coleta, gravação e avaliação; não são instantâneos. Um cabo desligado entre switch e modem não altera o carrier das NICs do firewall. A regra WAN e, quando habilitada, gateway são as relevantes nesse cenário. Não simule falhas em rede de produção sem janela de manutenção. A tela Alerts mostra os ativos, não o histórico de todos os alertas resolvidos.
 
-Use valores inteiros em ordem crescente, entre 40 e 105 °C. A entrega de alertas externos depende do notificador configurado no NethSecurity; o pacote não configura serviços de notificação nem altera limites físicos do hardware.
+## Disponibilidade e restabelecimento
 
-### Comandos do Temperature
+Disponibilidade (%) é a proporção de observações válidas em que a WAN esteve acessível. Mostra também número de amostras válidas/tentativas e cobertura estimada do período completo (amostras válidas divididas pela quantidade esperada em ritmo de 30 s). É uma estimativa baseada nos testes, não SLA de precisão absoluta. Não presume disponibilidade antes da instalação, durante períodos sem dados ou após reboot. O último retorno no cache é observado apenas entre sondas consecutivas conhecidas (até 75 s, mesmo ifindex, mesmo boot); as transições observadas são gravadas no histórico. A hora exata da recuperação entre sondas é desconhecida.
 
-| Comando | Função |
-| --- | --- |
-| `nethsecurity-temperature` | Menu interativo |
-| `nethsecurity-temperature status` | Estado, integridade e sensores |
-| `nethsecurity-temperature check` | Verificar compatibilidade |
-| `nethsecurity-temperature temperatures` | Temperaturas atuais |
-| `nethsecurity-temperature history` | Resumo da última hora |
-| `nethsecurity-temperature backup` | Backup adicional |
-| `nethsecurity-temperature install` | Reativar instalação não aplicada |
-| `nethsecurity-temperature upgrade` | Concluir migração da base |
-| `nethsecurity-temperature rollback` | Restaurar arquivos originais |
+## Diagnóstico
 
-Exemplo de configuração dos limites iniciais:
+    nethsecurity-network-health status
+    nethsecurity-network-health alerts
+    curl -sG http://127.0.0.1:8428/api/v1/query --data-urlencode 'query=pr_network_gateway_fault'
+    curl -sG http://127.0.0.1:8428/api/v1/query --data-urlencode 'query=pr_network_internet_fault'
 
-```sh
-nethsecurity-temperature limits --warning 70 --critical 80 --emergency 90
-```
+Valores de falha: 0 = resposta/alcance confirmado; 1 = falha conhecida; -1 = inconclusivo. O status diferencia snapshot local indisponível de séries ausentes. A verificação exige revision 120, usa latency_offset=1ms somente na consulta de status e permite até 60 s de atraso no VictoriaMetrics, sem alterar o offset global ou forçar flush. O snapshot local ainda precisa ter idade máxima de 45 s.
 
-### Comandos do Energy
+## Remover e recuperar
 
-| Comando | Função |
-| --- | --- |
-| `nethsecurity-energy status` | Estado, parser e potência recente |
-| `nethsecurity-energy probe` | Leitura RAPL independente, sem gravar histórico |
-| `nethsecurity-energy diagnose` | Testar parsers em configuração temporária |
-| `nethsecurity-energy activate` | Ativar coleta |
-| `nethsecurity-energy deactivate` | Desativar coleta, mantendo histórico |
+    nethsecurity-network-health deactivate && apk del projeto-root-nethsecurity-network-health
 
-## Atualização / Update
+Para remover todos, desative/remova Network Health e Energy antes de restaurar e remover Temperature:
 
-Para versões ativas e íntegras de Temperature 1.0.2 a 1.0.5, instale a versão 1.0.6-r0 usando os mesmos comandos do passo 3. Não execute rollback previamente nessas versões; a migração preserva os limites, backups e histórico. Para versões mais antigas ou instalações ZIP, restaure os arquivos com o instalador anterior antes de prosseguir.
+    nethsecurity-network-health deactivate && apk del projeto-root-nethsecurity-network-health && \
+    nethsecurity-energy deactivate && apk del projeto-root-nethsecurity-energy && \
+    nethsecurity-temperature rollback && apk del projeto-root-nethsecurity-temperature
 
-Se Energy 1.0.0-r0 já estiver registrado, mesmo após erro no pós-instalação, execute os comandos do passo 4 com Energy 1.0.1-r0. Não é necessário reinstalar Temperature se a base 1.0.6-r0 estiver ativa. A versão 1.0.1 corrige a incompatibilidade do parser influx com o Telegraf personalizado, sem alterar a interface.
+Pule módulos não instalados. Pare se algum comando falhar; não force a remoção.
 
-Após uma atualização, confira sempre o `status` dos pacotes.
+O histórico permanece e os limites ficam em /mnt/data/nethsecurity-network-health/last-settings.json. Os outros complementos continuam ativos. Para firmware oficial, desative/remova os complementos antes do rollback/remoção da base. Se a ativação falhar após instalar, diagnostique primeiro; após corrigir, nethsecurity-temperature upgrade (base) e nethsecurity-network-health activate (rede) retomam as transações. Não force hashes. O grupo de alertas anterior é restaurado pela transação se vmalert recusar as regras novas.
 
-## Desinstalação / Uninstallation
+## Fontes e homologação
 
-### Remover somente Energy
-
-```sh
-nethsecurity-energy deactivate && \
-apk del projeto-root-nethsecurity-energy && \
-nethsecurity-temperature status
-```
-
-Com isso, a coleta de energia é desativada e o bloco de energia desaparece após atualizar a página. O monitoramento térmico continua funcionando.
-
-### Remover tudo
-
-**Se Energy estiver instalado, remova-o primeiro**, usando o comando anterior. Depois, restaure os arquivos nativos e remova Temperature:
-
-```sh
-nethsecurity-temperature rollback && \
-apk del projeto-root-nethsecurity-temperature
-```
-
-O rollback explícito é importante porque o APK pode prosseguir com a remoção mesmo se uma rotina de manutenção falhar. Se houver erro de integridade ou backup, pare e investigue; não force a remoção e não sobrescreva os arquivos nativos.
-
-Se Temperature nunca foi ativado (por exemplo, preflight bloqueado), não há instalação para restaurar. Confirme o estado e a ausência de alterações antes de removê-lo diretamente.
-
-O histórico do VictoriaMetrics permanece sujeito à retenção existente. Os backups térmicos continuam em:
-
-```text
-/mnt/data/nethsecurity-temperature/apk-gerencia/backups/
-```
-
-**Antes de atualizar NethSecurity ou ns-ui:** desinstale os complementos na ordem acima. Não force o upgrade contra a dependência de ns-ui.
-
-## Diagnóstico / Troubleshooting
-
-| Sintoma | Orientação |
-| --- | --- |
-| Hash divergente | Pare; baixe novamente de fonte confiável. Não force o patch. |
-| `UNTRUSTED signature` | Confira os hashes e use a opção local indicada apenas para os APKs desta publicação não assinada. |
-| Pacote registrado, mas inativo | Leia o erro de instalação e execute `nethsecurity-temperature status` ou `nethsecurity-energy status`. Depois de resolver a causa, use `install`, `upgrade` ou `activate`, conforme o estado. |
-| RAPL indisponível | Execute `nethsecurity-energy probe`; não há medição de energia sem o contador do pacote. |
-| Parser influx indisponível | Atualize Energy para 1.0.1-r0 e execute `nethsecurity-energy diagnose`. |
-| Gráficos sem dados | Aguarde a coleta, selecione um período curto e confira o status e o relógio do sistema. |
-| Interface antiga após instalação | Pressione Ctrl + F5. |
-| Configuração térmica bloqueada | Verifique se a sessão pertence a um superusuário e se Temperature está atualizado. |
-
-Confira o [guia técnico](docs/ARQUITETURA.md) para detalhes de métricas, validação dos arquivos, APIs locais e recuperação.
-
-## Código-fonte e compilação / Source and build
-
-Os dois pacotes, seus fontes, hashes de compatibilidade e testes estão incluídos. Os arquivos completos originais do NethSecurity não são redistribuídos.
-
-```text
-packages/          APKs homologados e checksums
-temperature/       Fonte, regras, patches, hooks e testes do Temperature
-energy/            Fonte, coletor, parsers, hooks e testes do Energy
-docs/              Arquitetura, publicação e orientações técnicas
-tools/             Validação dos artefatos publicados
-.github/workflows/ Testes automatizados
-```
-
-- [Documentação detalhada do Temperature](temperature/README.md)
-- [Documentação detalhada do Energy](energy/README.md)
-- [Compilação, assinatura e publicação](docs/PUBLICACAO.md)
-- [Notas para a GitHub Release](docs/RELEASE.md)
-- [Compatibilidade e testes](docs/VALIDACAO.md)
+- [Network Health](network-health/README.md)
+- [Temperature](temperature/README.md)
+- [Energy](energy/README.md)
+- [Validação](docs/VALIDACAO.md)
+- [Changelog](CHANGELOG.md)
+- [Arquitetura](docs/ARQUITETURA.md)
+- [Compilação e publicação](docs/PUBLICACAO.md)
+- [Notas da Release](docs/RELEASE.md)
 - [Contribuições](CONTRIBUTING.md)
+- [Licenças](LICENSE.md)
 
-## Licença / License
+Documentação do VictoriaMetrics sobre atraso de consulta: https://docs.victoriametrics.com/victoriametrics/keyconcepts/#query-latency
 
-Código próprio licenciado sob GPL-3.0-or-later; fragmentos de integração do backend térmico sob GPL-2.0-only, conforme indicado nos fontes. Veja o [arquivo de licenças](LICENSE.md). O NethSecurity e seus componentes mantêm as respectivas licenças e marcas.
+## Licença e autor
 
-## Autor / Author
-
-**Diego Costa | Projeto Root**
-
-Projeto comunitário desenvolvido para aprimorar o monitoramento de hardware no NethSecurity. Para sugestões, suporte e relatos de falhas, use a aba **Issues** do repositório, incluindo versão do firmware, versão do ns-ui e diagnóstico relevante, sem expor credenciais, endereços públicos ou dados sensíveis.
+Diego Costa | Projeto Root. Projeto comunitário, não oficial e sem afiliação com a Nethesis. Código próprio GPL-3.0-or-later; fragmentos de integração do backend conforme GPL-2.0-only. Veja [LICENSE.md](LICENSE.md).

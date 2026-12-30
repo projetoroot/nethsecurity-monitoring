@@ -138,16 +138,16 @@ class RpcStartup(unittest.TestCase):
 
     def test_parse_actual_signature(self):
         signature="'ns.telegraf' @1f4e2309\n"
-        signature+='\n'.join('        "'+x+'":{}' for x in sorted(inst.RPC_NATIVE|inst.RPC_THERMAL))
+        signature+='\n'.join('        "'+x+'":{}' for x in sorted(inst.RPC_NATIVE|inst.RPC_THERMAL|inst.RPC_NETWORK))
         with mock.object(inst,"run",return_value=signature):
-            self.assertEqual(inst.registered_rpc_methods(),inst.RPC_NATIVE|inst.RPC_THERMAL)
+            self.assertEqual(inst.registered_rpc_methods(),inst.RPC_NATIVE|inst.RPC_THERMAL|inst.RPC_NETWORK)
 
     def test_delayed_registration_beyond_old_10_seconds(self):
         t,clock,sleep=self.clock()
         def methods(**kwargs):
             if t[0]<14:raise RuntimeError("Not found")
             if t[0]<26:return inst.RPC_NATIVE
-            return inst.RPC_NATIVE|inst.RPC_THERMAL
+            return inst.RPC_NATIVE|inst.RPC_THERMAL|inst.RPC_NETWORK
         with mock.object(inst.time,"monotonic",side_effect=clock),mock.object(inst.time,"sleep",side_effect=sleep),mock.object(inst,"registered_rpc_methods",side_effect=methods):
             inst.wait_rpcd(True)
         self.assertEqual(t[0],26)
@@ -175,7 +175,7 @@ class RpcStartup(unittest.TestCase):
 
     def test_preflight_accepts_real_contract_and_rejects_missing_method(self):
         declared={name:{} for name in inst.RPC_NATIVE}
-        declared.update({"pr-temperature-get":{},"pr-temperature-set":{"warning":0,"critical":0,"emergency":0,"previous":[]}})
+        declared.update({"pr-network-availability":{},"pr-network-get":{},"pr-network-set":{"settings":[],"previous":[]},"pr-temperature-get":{},"pr-temperature-set":{"warning":0,"critical":0,"emergency":0,"previous":[]}})
         with mock.object(inst,"check_auth_helper"),mock.object(inst,"run",return_value=json.dumps(declared)):
             inst.preflight_thermal_rpc(b"test")
         del declared["pr-temperature-get"]
@@ -281,7 +281,7 @@ class Integration(unittest.TestCase):
             for k,v in dict(ROOT=root,STATE=state,version=lambda:None,require_root=lambda:None,
                            query=lambda *a:[{}],validate_rules=lambda *a:None,
                            check_rpc=(lambda:(_ for _ in ()).throw(RuntimeError("RPC mock failure"))) if fail else lambda:None,
-                           refresh_rpcd=lambda expected:None,preflight_thermal_rpc=lambda raw:None,check_thermal_rpc=lambda:None,reload_alerts=lambda expected,**kwargs:None).items():
+                           refresh_rpcd=lambda expected,**kwargs:None,preflight_thermal_rpc=lambda raw:None,check_thermal_rpc=lambda:None,reload_alerts=lambda expected,**kwargs:None).items():
                 st.enter_context(mock.object(inst,k,v))
             yield root,state
     def assert_original(self,root):
@@ -335,7 +335,7 @@ class Integration(unittest.TestCase):
             rules=(root/inst.RULE).read_bytes()
             with mock.object(inst,"registered_rpc_methods",return_value=inst.RPC_NATIVE|inst.RPC_THERMAL),mock.object(inst,"refresh_rpcd") as restart:
                 inst.upgrade()
-                restart.assert_not_called()
+                restart.assert_called_once_with(True)
             self.assertEqual(inst.load_state()["limits"],[71,81,91])
             self.assertEqual(inst.load_state()["backup"],before["backup"])
             self.assertEqual((root/inst.RULE).read_bytes(),rules)
@@ -349,6 +349,133 @@ class Integration(unittest.TestCase):
             conf.unlink()
             inst.rollback()
             self.assert_original(root)
+    def test_network_bridge_migration_from_106(self):
+        old_dir=os.environ.get("PR_NETWORK_OLD_SOURCE")
+        if not old_dir: self.skipTest("PR_NETWORK_OLD_SOURCE não fornecido")
+        spec=importlib.util.spec_from_file_location("old_network_build",Path(old_dir)/"patches/build.py")
+        m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+        with tempfile.TemporaryDirectory() as d,self.sandbox(Path(d)) as (root,state):
+            with mock.object(inst,"MANIFEST",inst.NETWORK_PREVIOUS),mock.object(inst,"patch",m.patch):
+                inst.install(60,70,80)
+            before=inst.load_state()
+            rules=(root/inst.RULE).read_bytes()
+            with mock.object(inst,"registered_rpc_methods",return_value=inst.RPC_NATIVE|inst.RPC_THERMAL),mock.object(inst,"refresh_rpcd") as restart:
+                inst.upgrade()
+                restart.assert_called_once_with(True)
+            self.assertEqual(inst.load_state()["limits"],[60,70,80])
+            self.assertEqual(inst.load_state()["backup"],before["backup"])
+            self.assertEqual((root/inst.RULE).read_bytes(),rules)
+            for p,h in inst.MANIFEST["files"].items():
+                self.assertEqual(inst.sha(root/p),h["patched"])
+            conf=root/"etc/telegraf.conf.d/projeto-root-network-health.conf"
+            conf.parent.mkdir(parents=True,exist_ok=True)
+            conf.write_text("# active")
+            with self.assertRaisesRegex(RuntimeError,"Network Health"): inst.rollback()
+            conf.unlink()
+            inst.rollback()
+            self.assert_original(root)
+    def test_vlan_ui_only_migration_from_107(self):
+        old_dir=os.environ.get("PR_VLAN_OLD_SOURCE")
+        if not old_dir: self.skipTest("PR_VLAN_OLD_SOURCE não fornecido")
+        spec=importlib.util.spec_from_file_location("old_vlan_build",Path(old_dir)/"patches/build.py")
+        m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+        with tempfile.TemporaryDirectory() as d,self.sandbox(Path(d)) as (root,state):
+            with mock.object(inst,"MANIFEST",inst.VLAN_PREVIOUS),mock.object(inst,"patch",m.patch):
+                inst.install(60,70,80)
+            before=inst.load_state()
+            rules=(root/inst.RULE).read_bytes()
+            rpcs={p:(root/p).read_bytes() for p in inst.MANIFEST["files"] if p.endswith("ns.dashboard")}
+            with mock.object(inst,"registered_rpc_methods",return_value=inst.RPC_NATIVE|inst.RPC_THERMAL),mock.object(inst,"refresh_rpcd") as restart,mock.object(inst,"check_rpc",side_effect=RuntimeError("falha simulada")):
+                with self.assertRaisesRegex(RuntimeError,"falha simulada"):
+                    inst.upgrade()
+                restart.assert_called_once_with(True)
+                self.assertEqual(inst.load_state(),before)
+            with mock.object(inst,"registered_rpc_methods",return_value=inst.RPC_NATIVE|inst.RPC_THERMAL),mock.object(inst,"refresh_rpcd") as restart:
+                inst.upgrade()
+                restart.assert_called_once_with(True)
+            self.assertEqual(inst.load_state()["limits"],[60,70,80])
+            self.assertEqual(inst.load_state()["backup"],before["backup"])
+            self.assertEqual((root/inst.RULE).read_bytes(),rules)
+            for p,raw in rpcs.items(): self.assertEqual((root/p).read_bytes(),raw)
+            for p,h in inst.MANIFEST["files"].items():
+                self.assertEqual(inst.sha(root/p),h["patched"])
+            inst.rollback()
+            self.assert_original(root)
+    def test_fix_ui_only_migration_from_108(self):
+        old_dir=os.environ.get("PR_FIX_OLD_SOURCE")
+        if not old_dir: self.skipTest("PR_FIX_OLD_SOURCE não fornecido")
+        spec=importlib.util.spec_from_file_location("old_fix_build",Path(old_dir)/"patches/build.py")
+        m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+        with tempfile.TemporaryDirectory() as d,self.sandbox(Path(d)) as (root,state):
+            with mock.object(inst,"MANIFEST",inst.FIX_PREVIOUS),mock.object(inst,"patch",m.patch):
+                inst.install(60,70,80)
+            before=inst.load_state()
+            rules=(root/inst.RULE).read_bytes()
+            rpcs={p:(root/p).read_bytes() for p in inst.MANIFEST["files"] if p.endswith("ns.dashboard")}
+            with mock.object(inst,"registered_rpc_methods",return_value=inst.RPC_NATIVE|inst.RPC_THERMAL),mock.object(inst,"refresh_rpcd") as restart,mock.object(inst,"check_rpc",side_effect=RuntimeError("falha simulada")):
+                with self.assertRaisesRegex(RuntimeError,"falha simulada"):
+                    inst.upgrade()
+                restart.assert_called_once_with(True)
+                self.assertEqual(inst.load_state(),before)
+            with mock.object(inst,"registered_rpc_methods",return_value=inst.RPC_NATIVE|inst.RPC_THERMAL),mock.object(inst,"refresh_rpcd") as restart:
+                inst.upgrade()
+                restart.assert_called_once_with(True)
+            self.assertEqual(inst.load_state()["limits"],[60,70,80])
+            self.assertEqual(inst.load_state()["backup"],before["backup"])
+            self.assertEqual((root/inst.RULE).read_bytes(),rules)
+            for p,raw in rpcs.items(): self.assertEqual((root/p).read_bytes(),raw)
+            for p,h in inst.MANIFEST["files"].items():
+                self.assertEqual(inst.sha(root/p),h["patched"])
+            inst.rollback()
+            self.assert_original(root)
+    def test_alert_migration_from_109(self):
+        old_dir=os.environ.get("PR_ALERT_OLD_SOURCE")
+        if not old_dir: self.skipTest("PR_ALERT_OLD_SOURCE não fornecido")
+        spec=importlib.util.spec_from_file_location("old_alert_build",Path(old_dir)/"patches/build.py")
+        m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+        with tempfile.TemporaryDirectory() as d,self.sandbox(Path(d)) as (root,state):
+            with mock.object(inst,"MANIFEST",inst.ALERT_PREVIOUS),mock.object(inst,"patch",m.patch):
+                inst.install(60,70,80)
+            before=inst.load_state()
+            rules=(root/inst.RULE).read_bytes()
+            rpcs={p:(root/p).read_bytes() for p in inst.MANIFEST["files"] if p.endswith("ns.dashboard")}
+            with mock.object(inst,"registered_rpc_methods",return_value=inst.RPC_NATIVE|inst.RPC_THERMAL),mock.object(inst,"refresh_rpcd") as restart,mock.object(inst,"check_rpc",side_effect=RuntimeError("falha simulada")):
+                with self.assertRaisesRegex(RuntimeError,"falha simulada"):
+                    inst.upgrade()
+                restart.assert_called_once_with(True)
+                self.assertEqual(inst.load_state(),before)
+            with mock.object(inst,"registered_rpc_methods",return_value=inst.RPC_NATIVE|inst.RPC_THERMAL),mock.object(inst,"refresh_rpcd") as restart:
+                inst.upgrade()
+                restart.assert_called_once_with(True)
+            self.assertEqual(inst.load_state()["limits"],[60,70,80])
+            self.assertEqual(inst.load_state()["backup"],before["backup"])
+            self.assertEqual((root/inst.RULE).read_bytes(),rules)
+            for p,raw in rpcs.items(): self.assertEqual((root/p).read_bytes(),raw)
+            for p,h in inst.MANIFEST["files"].items():
+                self.assertEqual(inst.sha(root/p),h["patched"])
+            inst.rollback()
+            self.assert_original(root)
+    def test_wan_migration_from_110(self):
+        old_dir=os.environ.get("PR_WAN_OLD_SOURCE")
+        if not old_dir: self.skipTest("PR_WAN_OLD_SOURCE não fornecido")
+        spec=importlib.util.spec_from_file_location("old_wan_build",Path(old_dir)/"patches/build.py")
+        m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+        with tempfile.TemporaryDirectory() as d,self.sandbox(Path(d)) as (root,state):
+            with mock.object(inst,"MANIFEST",inst.WAN_PREVIOUS),mock.object(inst,"patch",m.patch):
+                inst.install(60,70,80)
+            before=inst.load_state()
+            raw_rules=(root/inst.RULE).read_bytes()
+            with mock.object(inst,"registered_rpc_methods",return_value=inst.RPC_NATIVE|inst.RPC_THERMAL|inst.RPC_NETWORK_OLD),mock.object(inst,"refresh_rpcd") as restart,mock.object(inst,"check_rpc",side_effect=RuntimeError("falha simulada")):
+                with self.assertRaisesRegex(RuntimeError,"falha simulada"): inst.upgrade()
+                self.assertEqual(inst.load_state(),before)
+                restart.assert_called_once_with(True)
+            with mock.object(inst,"registered_rpc_methods",return_value=inst.RPC_NATIVE|inst.RPC_THERMAL|inst.RPC_NETWORK_OLD),mock.object(inst,"refresh_rpcd") as restart:
+                inst.upgrade();restart.assert_called_once_with(True)
+            self.assertEqual(inst.load_state()["limits"],[60,70,80])
+            self.assertEqual((root/inst.RULE).read_bytes(),raw_rules)
+            self.assertEqual(inst.load_state()["backup"],before["backup"])
+            for p,h in inst.MANIFEST["files"].items(): self.assertEqual(inst.sha(root/p),h["patched"])
+            inst.rollback();self.assert_original(root)
     def test_auth_migration_from_104_no_rpc_restart(self):
         with tempfile.TemporaryDirectory() as d,self.sandbox(Path(d)) as (root,state):
             self.install_previous_auth()
@@ -357,7 +484,7 @@ class Integration(unittest.TestCase):
             snapshots={p:(root/p).read_bytes() for p in keep}
             with mock.object(inst,"registered_rpc_methods",return_value=inst.RPC_NATIVE|inst.RPC_THERMAL),mock.object(inst,"refresh_rpcd") as restart:
                 inst.upgrade()
-                restart.assert_not_called()
+                restart.assert_called_once_with(True)
             after=inst.load_state()
             self.assertEqual(after["backup"],before["backup"])
             self.assertEqual(after["limits"],[72,82,92])
@@ -370,7 +497,7 @@ class Integration(unittest.TestCase):
             with mock.object(inst,"registered_rpc_methods",return_value=inst.RPC_NATIVE|inst.RPC_THERMAL),mock.object(inst,"refresh_rpcd") as restart,mock.object(inst,"check_rpc",side_effect=RuntimeError("failure")):
                 with self.assertRaisesRegex(RuntimeError,"failure"):
                     inst.upgrade()
-                restart.assert_not_called()
+                restart.assert_called_once_with(True)
             self.assertEqual(inst.load_state(),before)
             self.assertFalse((state/"dashboard-upgrade-pending.json").exists())
             for p,h in inst.AUTH_PREVIOUS["files"].items():self.assertEqual(inst.sha(root/p),h["patched"])

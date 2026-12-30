@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")/.."
 BASE=$(pwd)
 APK=${APK:-apk}
-VERSION=${VERSION:-1.0.6-r0}
+VERSION=${VERSION:-1.0.11-r0}
 COMPAT=${COMPAT:-3.0.5}
 NAME=projeto-root-nethsecurity-temperature
 OUT="${OUT:-$BASE/dist}"
@@ -15,7 +15,7 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT HUP INT TERM
 lib="$stage/usr/lib/$NAME"
 install -d -m 755 "$lib/patches" "$stage/usr/bin" "$stage/usr/share/doc/$NAME" "$stage/usr/share/licenses/$NAME"
-install -m 644 src/installer.py src/manifest.json src/manifest-1.0.2.json src/manifest-1.0.4.json src/manifest-1.0.5.json src/temperature.yaml "$lib/"
+install -m 644 src/installer.py src/manifest.json src/manifest-1.0.2.json src/manifest-1.0.4.json src/manifest-1.0.5.json src/manifest-1.0.6.json src/manifest-1.0.7.json src/manifest-1.0.8.json src/manifest-1.0.9.json src/manifest-1.0.10.json src/temperature.yaml "$lib/"
 install -m 644 src/patches/build.py src/patches/*.txt "$lib/patches/"
 install -m 755 src/nethsecurity-temperature "$stage/usr/bin/nethsecurity-temperature"
 install -m 644 README.md "$stage/usr/share/doc/$NAME/README.md"

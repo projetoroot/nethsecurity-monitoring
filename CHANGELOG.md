@@ -1,4 +1,67 @@
-# Histórico de versões / Changelog
+# Changelog
+
+## Network Health 1.2.0, Temperature 1.0.11, Energy 1.0.6
+
+- Corrige ping por IP e validação de rota conforme o Homelab-FW.
+- Consulta de status respeita atraso de visibilidade do VictoriaMetrics.
+- Monitoramento WAN IPv4 por dois destinos ICMP e DNS, distinguindo falha e inconclusivo.
+- Alertas de Internet, perda de pacotes, latência, DNS e sondas inconclusivas.
+- Dashboard compacto, detalhes da WAN, histórico e disponibilidade estimada 24h/7d/30d com cobertura.
+- Preserva limites anteriores; migra regras com restauração em falha.
+- Novo RPC de leitura; registro rpcd único.
+- Coleta térmica e RAPL preservada; atualiza dependência da base.
+- Testes offline concluídos; funcionamento confirmado pelo operador no Homelab-FW. Outros builds e cenários de falha permanecem sujeitos a homologação.
+
+
+## Network Health 1.1.0-r0
+- Alertas nativos de perda de link, LACP degradado/inativo, CRC, flapping, ausência de coleta e ICMP opcional.
+- Sondas ICMP vinculadas à interface, com histórico de RTT e respostas.
+- Limites configuráveis, gravação atômica de regras, recuperação e confirmação vmalert.
+- Coleta revision 110, espera de ativação mais longa.
+
+## Temperature 1.0.10-r0
+- Aba Configuração de rede e métodos autenticados pr-network-get/set.
+- Migração conhecida da 1.0.9, preservando dashboard, regras térmicas e histórico.
+
+## Energy 1.0.5-r0
+- Dependência e manifesto base atualizados, RAPL inalterado.
+
+## Network Health 1.0.2-r0
+- Corrige Partner Key (oper key) e exclui pseudo-dispositivos sem ifindex.
+- Históricos com buckets mínimos de 30 s, valores ausentes preservados.
+- Revisão do snapshot validada na ativação.
+
+## Temperature 1.0.9-r0
+- Eixo não negativo e contagens inteiras nos gráficos de rede.
+- Estados coloridos e seções opcionais ocultas.
+- Migração 1.0.8 preserva RPCs, limites, alertas e backups.
+
+## Energy 1.0.4-r0
+- Manifesto e dependência da base atualizados, coleta RAPL inalterada.
+
+## Network Health 1.0.1-r0
+- Suporte a VLANs 802.1Q, bridges, interfaces convencionais e virtuais.
+- Origem, master, zonas, endereços IPv4/IPv6, rotas default e vizinhança passiva.
+- Bridge VLAN filtering, PVID e tagged/untagged quando disponíveis.
+- Active-Backup com membro ativo e membros com link, sem agregação de banda.
+- LACP ausente: Não configurado em vez de 0/0; quantidades de VLANs/bridges.
+- Históricos RX/TX e descartes das interfaces lógicas; proteção contra reset e lacunas.
+- Confirmação de amostras com schema 2 em todos os dispositivos coletados.
+- Coleta preservada na atualização da 1.0.0, fragmento Telegraf idêntico.
+
+## Temperature 1.0.8-r0
+- UI ampliada sem alterar RPCs em relação a 1.0.7.
+- Migração exata da 1.0.7, mantendo regras, limites e backups.
+- Migração também disponível diretamente das versões anteriores reconhecidas.
+
+## Energy 1.0.3-r0
+- Manifesto e dependência atualizados para a base 1.0.8.
+- Coleta RAPL, parsers e histórico preservados.
+
+## Introdução do Network Health 1.0.0, Temperature 1.0.7 e Energy 1.0.2
+
+- Primeiro coletor de interfaces físicas e LACP, indicadores de Dashboard, aba Network Health e histórico.
+- Integração da base térmica e atualização da dependência Energy.
 
 ## Distribuição inicial do repositório – 30/12/2026
 

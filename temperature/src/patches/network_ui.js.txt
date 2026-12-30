@@ -1,0 +1,81 @@
+const PRNetworkDetails=A({__name:"PRNetworkDetails",setup(){
+    const {data:result,isPending:pending,error:failure}=C({queryKey:["pr-network","details"],queryFn:async()=>{const response=await e("ns.dashboard","system-info",{});return response.data?.result?.network_health??null},refetchInterval:20000});
+    const availability=j(null),loadingAvailability=j(false),availabilityError=j(false);
+    async function loadAvailability(){if(loadingAvailability.value)return;loadingAvailability.value=true;availabilityError.value=false;try{const r=(await e("ns.telegraf","pr-network-availability",{})).data;if(!r||!r["24h"]&&!r["7d"]&&!r["30d"])throw Error("unavailable");availability.value=r}catch{availabilityError.value=true}finally{loadingAvailability.value=false}}
+    const value=v=>v==null?"–":String(v);
+    const palette={ok:"text-green-700 dark:text-green-400",bad:"text-red-700 dark:text-red-400",warn:"text-yellow-700 dark:text-yellow-400",neutral:"text-gray-500 dark:text-gray-400"};
+    const indicator=(label,tone)=>({label,tone});
+    const render=v=>v&&typeof v==="object"&&Object.hasOwn(palette,v.tone)?D("span",{class:"font-semibold "+palette[v.tone]},v.label):value(v);
+    const admin=v=>v==null?indicator("–","neutral"):v?indicator("Up","ok"):indicator("Down","neutral");
+    const link=(v,enabled=false)=>v==null?indicator("Desconhecido","neutral"):v===1?indicator("Up","ok"):indicator("Down",enabled===true?"bad":"neutral");
+    const oper=(v,enabled)=>v==="up"?indicator(v,"ok"):v==="down"||v==="lowerlayerdown"?indicator(v,enabled===true?"bad":"neutral"):indicator(value(v),"neutral");
+    const ready=(v,enabled)=>v==null?indicator("–","neutral"):v?indicator("Sim","ok"):indicator("Não",enabled===true?"bad":"neutral");
+    const status=v=>({healthy:"Íntegro",degraded:"Degradado",down:"Inativo",unknown:"Desconhecido",non_lacp:"Não LACP"})[v]??"Desconhecido";
+    const fmt=new Intl.NumberFormat("pt-BR",{maximumFractionDigits:3});
+    const mbps=v=>v==null?"–":fmt.format(v);
+    const kind=i=>({interface:"NIC",vlan:"VLAN",bridge:"Bridge",bond:"Bond",virtual:i.subtype||"Virtual"})[i.kind??"interface"]??"Desconhecido";
+    const ports=i=>(i.bridge_ports??[]).join(", ")||"–";
+    const field=(label,v)=>D("div",{key:label,class:"space-y-1"},[D("div",{class:"text-xs text-tertiary-neutral"},label),D("div",{class:"font-semibold break-words"},render(v))]);
+    const table=(headers,rows)=>D("div",{class:"overflow-x-auto"},[D("table",{class:"w-full text-sm text-left"},[
+        D("thead",null,[D("tr",{class:"border-b border-gray-400 dark:border-gray-600"},headers.map(h=>D("th",{key:h,class:"p-2 whitespace-nowrap"},h)))]),
+        D("tbody",null,rows.map((row,i)=>D("tr",{key:i,class:"border-b border-gray-300 dark:border-gray-700"},row.map((cell,j)=>D("td",{key:j,class:"p-2 whitespace-nowrap"},render(cell))))))
+    ])]);
+    const section=(heading,children)=>D("section",{class:"space-y-2"},[D("h4",{class:"font-semibold"},heading),...children]);
+    return ()=>y(P(x),{title:"Network Health",loading:P(pending)},{default:l(()=>{
+        const data=result.value;
+        if(failure.value)return [D("p",{class:"text-sm"},"Não foi possível consultar o diagnóstico de rede.")];
+        if(!data)return [D("p",{class:"text-sm"},"Módulo Network Health não ativo.")];
+        if(!data.available)return [D("p",{class:"text-sm"},"Sem dados recentes. Verifique nethsecurity-network-health status.")];
+        const all=data.interfaces??[],nics=all.filter(i=>(i.kind??"interface")==="interface"),logical=all.filter(i=>i.kind&&i.kind!=="interface"),bridges=logical.filter(i=>i.kind==="bridge");
+        const portVlans=all.flatMap(i=>(i.bridge_vlans??[]).map(v=>[i.name,v.id===v.end?String(v.id):v.id+"–"+v.end,v.pvid?"Sim":"Não",v.untagged?"Untagged":"Tagged"]));
+        const probes=data.gateway_probes??[];
+        const probeState=v=>({reply:indicator("Responde","ok"),no_reply:indicator("Sem resposta","warn"),unknown:indicator("Desconhecido","neutral"),disabled:indicator("Desativado","neutral"),not_onlink:indicator("Não elegível","neutral"),limit:indicator("Limite de destinos","neutral")})[v]??indicator("Aguardando","neutral");
+        const routeRows=all.flatMap(i=>(i.gateways??[]).map(g=>[i.name,i.zone,g.address,g.family===6?"IPv6":"IPv4",g.table,g.neighbor_state??(data.sources?.neighbors?"Sem entrada":"Indisponível")]));
+        return [D("div",{class:"space-y-6"},[
+            D("p",{class:"text-xs text-tertiary-neutral"},"Última amostra: "+new Date(data.timestamp*1000).toLocaleString()),
+            data.summary?.interfaces_omitted?D("p",{class:"text-sm"},"Limite de coleta atingido; interfaces omitidas: "+data.summary.interfaces_omitted):null,
+            (data.wan??[]).length?section("Conectividade WAN (IPv4)",[
+                table(["WAN","Zona","Conectividade externa","Perda (%)","RTT (ms)","DNS externo","Último teste","Último retorno observado"],data.wan.map(w=>[w.iface,w.zone,w.state==="link_down"?indicator("Link inativo","bad"):w.internet_fault===0?indicator(w.state==="dns_only"?"Acessível via DNS":"Acessível","ok"):w.internet_fault===1?indicator("Sem resposta","bad"):indicator("Inconclusivo","neutral"),mbps(w.loss_pct),mbps(w.rtt_ms),w.dns_fault===0?indicator("Responde","ok"):w.dns_fault===1?indicator("Falha","bad"):indicator("Inconclusivo","neutral"),w.timestamp==null?"–":new Date(w.timestamp*1000).toLocaleString(),w.last_restored==null?"–":new Date(w.last_restored*1000).toLocaleString()])),
+                table(["WAN","Destino ICMP","Origem","Estado","RTT (ms)","Diagnóstico"],data.wan.flatMap(w=>(w.icmp??[]).map(p=>[w.iface,p.target,p.source,probeState(p.state),mbps(p.rtt_ms),p.reason]))),
+                D("p",{class:"text-xs text-tertiary-neutral"},"Dois destinos por WAN, a cada 30 s. A disponibilidade é a proporção de observações válidas com ao menos uma resposta ICMP ou DNS; link inativo também conta como falha. Se nenhum teste der resposta válida, a WAN é inconclusiva quando houver erro de execução. DNS externo usa UDP, não testa o DNS local nem todos os serviços."),
+                y(prButton,{kind:"secondary",type:"button",disabled:loadingAvailability.value,onClick:loadAvailability},{default:()=>loadingAvailability.value?"Consultando…":"Consultar disponibilidade (24h, 7d, 30d)"}),
+                availabilityError.value?D("p",{role:"alert",class:"text-sm"},"Não foi possível consultar o histórico."):null,
+                availability.value?table(["Período","WAN","Disponibilidade (%)","Amostras válidas / tentativas","Cobertura temporal estimada (%)"],Object.entries(availability.value).flatMap(([period,rows])=>rows===null?[[period,"–","Indisponível","–","–"]]:rows.length?rows.map(r=>[period,r.iface,mbps(r.percent),r.valid+" / "+r.attempts,mbps(r.coverage_pct)]):[[period,"–","Sem histórico","–","–"]])):null,
+                availability.value?D("p",{class:"text-xs text-tertiary-neutral"},"Cobertura inferior a 100% indica períodos sem observação; não equivale a disponibilidade de 100% no período total."):null
+            ]):null,
+            section("NICs físicas ou apresentadas pelo hipervisor",[
+                D("p",{class:"text-xs text-tertiary-neutral"},"Contadores acumulados do dispositivo; podem zerar ao reinicializar. Portas administrativamente desativadas não são consideradas falhas."),
+                nics.length?table(["Interface","Zona","Bond / Bridge","Admin","Link","Velocidade (Mbps)","Duplex","MTU","Driver","Quedas NIC","CRC RX","Erros RX/TX","Descartes RX/TX"],nics.map(i=>[i.name,i.zone,i.bond??i.master,admin(i.admin_up),link(i.carrier,i.admin_up),i.speed_mbps,i.duplex,i.mtu,i.driver,i.carrier_down_count,i.rx_crc_errors,value(i.rx_errors)+" / "+value(i.tx_errors),value(i.rx_dropped)+" / "+value(i.tx_dropped)])):D("p",{class:"text-sm"},"Nenhuma NIC detectada.")
+            ]),
+            logical.length?section("Interfaces lógicas e topologia",[
+                logical.length?table(["Interface","Tipo","Origem","Master","VLAN ID","Zona","Admin","Operacional","MTU","RX / TX (Mbps)","Descartes RX/TX"],logical.map(i=>[i.name,kind(i),i.parent,i.master??i.bond,i.vlan_id,i.zone,admin(i.admin_up),oper(i.operstate,i.admin_up),i.mtu,mbps(i.rx_mbps)+" / "+mbps(i.tx_mbps),value(i.rx_dropped)+" / "+value(i.tx_dropped)])):D("p",{class:"text-sm"},"Nenhuma interface lógica detectada."),
+                D("p",{class:"text-xs text-tertiary-neutral"},"Tráfego por interface; não somar VLAN, bridge, bond e NIC, pois a mesma transmissão pode aparecer em várias camadas.")
+            ]):null,
+            (bridges.length||portVlans.length)?section("Bridges e VLAN filtering",[
+                bridges.length?table(["Bridge","Zona","Portas","VLAN filtering"],bridges.map(i=>[i.name,i.zone,ports(i),i.bridge_vlan_filtering==null?"–":i.bridge_vlan_filtering?"Ativo":"Desativado"])):D("p",{class:"text-sm"},"Nenhuma bridge detectada."),
+                portVlans.length?table(["Porta / Bridge","VLAN / Faixa","PVID","Egress"],portVlans):bridges.length?D("p",{class:"text-xs text-tertiary-neutral"},data.sources?.bridge_vlans?"Nenhuma associação VLAN informada.":"Tabela VLAN da bridge indisponível (bridge -j vlan show)."):null
+            ]):null,
+            section("Endereçamento e gateways",[
+                D("p",{class:"text-xs text-tertiary-neutral"},"Rotas default e estado NUD (cache ARP/IPv6). Não é um teste ativo de disponibilidade."),
+                data.sources?.addresses?table(["Interface","Zona","IPv4 / IPv6"],all.map(i=>[i.name,i.zone,(i.addresses??[]).join(", ")||"–"])):D("p",{class:"text-sm"},"Endereçamento indisponível no ip deste sistema."),
+                routeRows.length?table(["Interface","Zona","Gateway","Família","Tabela","Cache vizinhança"],routeRows):D("p",{class:"text-xs text-tertiary-neutral"},data.sources?.routes?"Nenhuma rota default com gateway detectada.":"Rotas indisponíveis.")
+            ]),
+            probes.length?section("Teste ativo dos gateways (ICMP)",[
+                table(["Interface","Gateway","Origem","Estado ICMP","RTT (ms)","Último teste"],probes.map(g=>[g.iface,g.address,g.source,probeState(g.state),g.rtt_ms==null?"–":mbps(g.rtt_ms),g.timestamp==null?"–":new Date(g.timestamp*1000).toLocaleString()])),
+                D("p",{class:"text-xs text-tertiary-neutral"},"Uma tentativa a cada 30 s por gateway elegível, até quatro destinos. Sem resposta ICMP não significa necessariamente falha de Internet.")
+            ]):null,
+            (data.bonds??[]).length?section("Bonding / LACP",[
+                ...(data.bonds??[]).map(b=>D("section",{key:b.name,class:"rounded border border-gray-300 dark:border-gray-600 p-3 space-y-3"},[
+                    D("div",{class:"font-semibold"},[b.name+(b.zone?" ("+b.zone+")":"")+" · ",render(indicator(status(b.status),({healthy:"ok",degraded:"warn",down:"bad"})[b.status]??"neutral"))]),
+                    D("div",{class:"grid grid-cols-2 md:grid-cols-4 gap-3"},[
+                        field("Modo",b.mode),field("MIIMON (ms)",b.miimon_ms),field("Carrier",link(b.carrier,all.find(i=>i.name===b.name)?.admin_up)),field("Membros com link",value(b.members_link_up)+"/"+value(b.members_total)),
+                        ...(b.lacp?[field("LACP Rate",b.lacp_rate),field("Hash",b.hash_policy),field("Partner MAC",b.partner_mac),field("Partner Key",b.partner_key),field("Actor Key",b.actor_key),field("Aggregator ID",b.aggregator_id),field("Membros sincronizados",value(b.members_active)+"/"+value(b.members_total)),field("Capacidade agregada (Mbps)",b.capacity_mbps)]:b.active_backup?[field("Interface ativa",b.active_slave)]:[])
+                    ]),
+                    b.lacp?table(["Interface","MII","LACP pronto","Mbps","Aggregator","Actor / Partner state","Actor / Partner key","Churn actor / partner","Falhas do membro"],(b.members??[]).map(m=>[m.name,oper(m.mii,all.find(i=>i.name===m.name)?.admin_up),ready(m.ready,all.find(i=>i.name===m.name)?.admin_up),m.speed_mbps,m.aggregator_id,value(m.actor_state)+" / "+value(m.partner_state),value(m.actor_key)+" / "+value(m.partner_key),value(m.actor_churn)+" / "+value(m.partner_churn),m.failure_count])):
+                    table(["Interface","MII","Mbps","Falhas do membro"],(b.members??[]).map(m=>[m.name,oper(m.mii,all.find(i=>i.name===m.name)?.admin_up),m.speed_mbps,m.failure_count]))
+                ]))
+            ]):null,
+            D("p",{class:"text-xs text-tertiary-neutral"},((data.bonds??[]).some(b=>b.lacp)?"Capacidade agregada é a soma dos membros LACP sincronizados; não é a velocidade de um fluxo. ":"")+"Histórico em Charts (intervalo mínimo de 30 s). Sem dados não significa zero.")
+        ])];
+    }),_:1});
+}});

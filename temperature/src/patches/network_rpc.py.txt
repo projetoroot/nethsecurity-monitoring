@@ -1,0 +1,37 @@
+# BEGIN Projeto Root: authenticated Network Health settings
+def _pr_network_settings(action, args):
+    import contextlib
+    import importlib.util
+    import io
+    from pathlib import Path
+    if action == "pr-network-set" and not _pr_can_edit():
+        return {"error": "forbidden"}
+    if not Path("/etc/telegraf.conf.d/projeto-root-network-health.conf").is_file():
+        return {"ok": False, "reason": "inactive"}
+    try:
+        spec = importlib.util.spec_from_file_location("pr_network_alerts", "/usr/lib/projeto-root-nethsecurity-network-health/alerts.py")
+        if spec is None or spec.loader is None:
+            return {"ok": False, "reason": "inactive"}
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    except Exception:
+        return {"ok": False, "reason": "inactive"}
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            if action == "pr-network-get":
+                return {"ok": True, "settings": module.get_settings(), "can_edit": _pr_can_edit()}
+            keys = list(module.LIMITS)
+            if type(args) is not dict or set(args) != {"settings", "previous"}:
+                return {"ok": False, "reason": "invalid"}
+            if any(type(args[k]) is not list or len(args[k]) != len(keys) for k in ("settings", "previous")):
+                return {"ok": False, "reason": "invalid"}
+            new, previous = (dict(zip(keys, args[k])) for k in ("settings","previous"))
+            if not module.valid(new) or not module.valid(previous):
+                return {"ok": False, "reason": "invalid"}
+            return {"ok": True, "settings": module.set_settings(new, previous)}
+    except module.Conflict:
+        return {"ok": False, "reason": "conflict"}
+    except Exception:
+        return {"ok": False, "reason": "unavailable"}
+# END Projeto Root: authenticated Network Health settings
+

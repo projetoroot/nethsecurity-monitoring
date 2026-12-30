@@ -27,12 +27,19 @@ MANIFEST = json.loads((BASE/"manifest.json").read_text())
 PREVIOUS = json.loads((BASE/"manifest-1.0.2.json").read_text())
 AUTH_PREVIOUS = json.loads((BASE/"manifest-1.0.4.json").read_text())
 ENERGY_PREVIOUS = json.loads((BASE/"manifest-1.0.5.json").read_text())
+NETWORK_PREVIOUS = json.loads((BASE/"manifest-1.0.6.json").read_text())
+VLAN_PREVIOUS = json.loads((BASE/"manifest-1.0.7.json").read_text())
+FIX_PREVIOUS = json.loads((BASE/"manifest-1.0.8.json").read_text())
+ALERT_PREVIOUS = json.loads((BASE/"manifest-1.0.9.json").read_text())
+WAN_PREVIOUS = json.loads((BASE/"manifest-1.0.10.json").read_text())
 ROOT = Path("/")
 STATE = Path("/mnt/data/nethsecurity-temperature/apk-gerencia")
 RULE = "etc/vmalert/rules/projeto-root-temperature.yaml"
 RPC_PATH = "usr/libexec/rpcd/ns.telegraf"
 RPC_NATIVE = {"get-configuration","set-hosts","metrics-history","list-alerts"}
 RPC_THERMAL = {"pr-temperature-get","pr-temperature-set"}
+RPC_NETWORK_OLD = {"pr-network-get","pr-network-set"}
+RPC_NETWORK = RPC_NETWORK_OLD | {"pr-network-availability"}
 RPC_WAIT_SECONDS = 90
 VM = "http://127.0.0.1:8428"
 ALERT = "http://127.0.0.1:8082"
@@ -127,7 +134,7 @@ def compatibility():
             raise RuntimeError("Link simbólico inesperado: /"+p)
         got=sha(ROOT/p)
         kind=next((k for k,v in hashes.items() if v==got),"desconhecido")
-        if kind=="desconhecido" and got in (PREVIOUS["files"][p]["patched"],AUTH_PREVIOUS["files"][p]["patched"],ENERGY_PREVIOUS["files"][p]["patched"]):
+        if kind=="desconhecido" and got in (PREVIOUS["files"][p]["patched"],AUTH_PREVIOUS["files"][p]["patched"],ENERGY_PREVIOUS["files"][p]["patched"],NETWORK_PREVIOUS["files"][p]["patched"],VLAN_PREVIOUS["files"][p]["patched"],FIX_PREVIOUS["files"][p]["patched"],ALERT_PREVIOUS["files"][p]["patched"]):
             kind="anterior"
         print(f"{kind:14} /{p}")
         kinds.append(kind)
@@ -279,10 +286,12 @@ def preflight_thermal_rpc(raw):
         candidate.write_bytes(raw)
         candidate.chmod(0o700)
         signature=json.loads(run(str(candidate),"list",timeout=15))
-    if not isinstance(signature,dict) or not (RPC_NATIVE|RPC_THERMAL)<=set(signature):
+    if not isinstance(signature,dict) or not (RPC_NATIVE|RPC_THERMAL|RPC_NETWORK)<=set(signature):
         raise RuntimeError("O script candidato não anunciou os métodos esperados.")
     if signature["pr-temperature-get"]!={} or signature["pr-temperature-set"]!={"warning":0,"critical":0,"emergency":0,"previous":[]}:
         raise RuntimeError("Assinatura do RPC térmico incompatível.")
+    if signature["pr-network-get"]!={} or signature["pr-network-availability"]!={} or signature["pr-network-set"]!={"settings":[],"previous":[]}:
+        raise RuntimeError("Assinatura do RPC de rede incompatível.")
     print("RPC candidato: métodos e autorização nativa validados.",flush=True)
 
 
@@ -292,14 +301,20 @@ def registered_rpc_methods(timeout=6):
     return set(re.findall(r'^\s*"([^"]+)":',signature,re.MULTILINE))
 
 
-def has_thermal_registration():
+def network_registration(methods,expect_network):
+    wanted=RPC_NETWORK_OLD if expect_network=="legacy" else RPC_NETWORK if expect_network else set()
+    return (methods & RPC_NETWORK)==wanted
+
+def has_thermal_registration(expect_network=True):
     try:
-        return (RPC_NATIVE|RPC_THERMAL)<=registered_rpc_methods()
+        methods=registered_rpc_methods()
+        return (RPC_NATIVE|RPC_THERMAL)<=methods and network_registration(methods,expect_network)
     except Exception:
         return False
 
 
-def wait_rpcd(expect_thermal, *, timeout=RPC_WAIT_SECONDS):
+def wait_rpcd(expect_thermal, *, timeout=RPC_WAIT_SECONDS, expect_network=None):
+    if expect_network is None: expect_network=expect_thermal
     """rpcd may scan dozens of executable plugins on a low-power CPU."""
     start=time.monotonic()
     deadline=start+timeout
@@ -308,8 +323,8 @@ def wait_rpcd(expect_thermal, *, timeout=RPC_WAIT_SECONDS):
     while time.monotonic()<deadline:
         try:
             methods=registered_rpc_methods(timeout=max(.1,min(6,deadline-time.monotonic())))
-            wanted=RPC_NATIVE | (RPC_THERMAL if expect_thermal else set())
-            if wanted<=methods and (expect_thermal or not (RPC_THERMAL & methods)):
+            wanted=RPC_NATIVE | (RPC_THERMAL if expect_thermal else set()) | (RPC_NETWORK_OLD if expect_network=="legacy" else RPC_NETWORK if expect_network else set())
+            if wanted<=methods and (expect_thermal or not (RPC_THERMAL & methods)) and network_registration(methods,expect_network):
                 print(f"rpcd: métodos confirmados após {time.monotonic()-start:.1f} s.",flush=True)
                 return
             last="métodos pendentes: "+", ".join(sorted(wanted-methods))
@@ -326,16 +341,17 @@ def wait_rpcd(expect_thermal, *, timeout=RPC_WAIT_SECONDS):
     raise RuntimeError(f"rpcd não confirmou os métodos após {timeout} s: {last}")
 
 
-def refresh_rpcd(expect_thermal):
+def refresh_rpcd(expect_thermal, *, expect_network=None):
     print("Reiniciando rpcd uma vez; aguarde o registro dos RPCs.",flush=True)
     # The procd restart itself may need time. No restart loop.
     run("/etc/init.d/rpcd","restart",timeout=60)
-    wait_rpcd(expect_thermal)
+    if expect_network is None: wait_rpcd(expect_thermal)
+    else: wait_rpcd(expect_thermal,expect_network=expect_network)
 
 
 def check_thermal_rpc():
     check_auth_helper()
-    if not (RPC_NATIVE|RPC_THERMAL)<=registered_rpc_methods():
+    if not (RPC_NATIVE|RPC_THERMAL|RPC_NETWORK)<=registered_rpc_methods():
         raise RuntimeError("Métodos de configuração térmica não registrados.")
 
 
@@ -458,8 +474,8 @@ def recover_upgrade(state):
     # Migrations from 1.0.2 require re-registration; an auth-only migration
     # keeps exactly the same method names and argument schemas.
     if pending.get("previous_thermal",False):
-        if not has_thermal_registration():
-            refresh_rpcd(True)
+        if not has_thermal_registration(pending.get("previous_network",False)):
+            refresh_rpcd(True,expect_network=pending.get("previous_network",False))
     else:
         refresh_rpcd(False)
     journal.unlink()
@@ -478,6 +494,11 @@ def upgrade():
         legacy={p:h["patched"] for p,h in PREVIOUS["files"].items()}
         previous_auth={p:h["patched"] for p,h in AUTH_PREVIOUS["files"].items()}
         previous_energy={p:h["patched"] for p,h in ENERGY_PREVIOUS["files"].items()}
+        previous_network={p:h["patched"] for p,h in NETWORK_PREVIOUS["files"].items()}
+        previous_vlan={p:h["patched"] for p,h in VLAN_PREVIOUS["files"].items()}
+        previous_fix={p:h["patched"] for p,h in FIX_PREVIOUS["files"].items()}
+        previous_alert={p:h["patched"] for p,h in ALERT_PREVIOUS["files"].items()}
+        previous_wan={p:h["patched"] for p,h in WAN_PREVIOUS["files"].items()}
         new={p:h["patched"] for p,h in MANIFEST["files"].items()}
         expected=state["expected"]
         if set(expected)!=set(new)|{RULE} or set(state["items"])!=set(new)|{RULE}:
@@ -497,7 +518,24 @@ def upgrade():
                 check_thermal_rpc()
             check_rpc()
             return
-        if all(expected[p]==previous_energy[p] for p in previous_energy):
+        previous_network_methods=False
+        if all(expected[p]==previous_wan[p] for p in previous_wan):
+            old=previous_wan
+            previous_thermal=True
+            previous_network_methods="legacy"
+        elif all(expected[p]==previous_alert[p] for p in previous_alert):
+            old=previous_alert
+            previous_thermal=True
+        elif all(expected[p]==previous_fix[p] for p in previous_fix):
+            old=previous_fix
+            previous_thermal=True
+        elif all(expected[p]==previous_vlan[p] for p in previous_vlan):
+            old=previous_vlan
+            previous_thermal=True
+        elif all(expected[p]==previous_network[p] for p in previous_network):
+            old=previous_network
+            previous_thermal=True
+        elif all(expected[p]==previous_energy[p] for p in previous_energy):
             old=previous_energy
             previous_thermal=True
         elif all(expected[p]==previous_auth[p] for p in previous_auth):
@@ -507,10 +545,17 @@ def upgrade():
             old=legacy
             previous_thermal=False
         else:
-            raise RuntimeError("Atualização direta suporta somente os patches íntegros de 1.0.2 até 1.0.5.")
+            raise RuntimeError("Atualização direta suporta somente os patches íntegros de 1.0.2 até 1.0.10.")
         changed=[p for p in new if old[p]!=new[p]]
+        # 1.0.7/1.0.8 -> 1.0.9 changes only the two UI bundles. All four known
+        # source/current hashes were already verified above.
         wanted=set(MANIFEST["files"])
-        if set(changed)!=wanted:
+        if old in (previous_wan,previous_alert):
+            expected_changes={p for p in wanted if p==RPC_PATH or "/assets/" in p}
+        elif old in (previous_vlan,previous_fix):
+            expected_changes={p for p in wanted if p==RPC_PATH or "/assets/" in p}
+        else: expected_changes=wanted
+        if set(changed)!=expected_changes:
             raise RuntimeError("Manifesto divergente: alterações fora dos arquivos esperados.")
         replacements={}
         for p in changed:
@@ -519,12 +564,12 @@ def upgrade():
                 raise RuntimeError("Hash de patch inválido: /"+p)
             if "/rpcd/" in p: compile(raw,p,"exec")
             replacements[p]=raw
-        preflight_thermal_rpc(replacements[RPC_PATH])
+        preflight_thermal_rpc(replacements[RPC_PATH] if RPC_PATH in replacements else (ROOT/RPC_PATH).read_bytes())
         folder,items=archive(changed)
         journal=STATE/"dashboard-upgrade-pending.json"
         write_json(journal,{"backup":str(folder),"items":items,
             "old":{p:old[p] for p in changed},"new":{p:new[p] for p in changed},
-            "previous_thermal":previous_thermal})
+            "previous_thermal":previous_thermal,"previous_network":previous_network_methods})
         try:
             for p in changed:
                 if sha(ROOT/p)!=old[p]:
@@ -544,9 +589,11 @@ def upgrade():
         except BaseException:
             recover_upgrade(state)
             raise
-        print("Integração de energia preparada. Temperaturas, limites, alertas e histórico preservados. Ctrl+F5.")
+        print("Integrações opcionais de energia e rede preparadas. Temperaturas, limites, alertas e histórico preservados. Ctrl+F5.")
 
 def rollback():
+    if (ROOT/"etc/telegraf.conf.d/projeto-root-network-health.conf").exists() or (ROOT/"etc/vmalert/rules/projeto-root-network-health.yaml").exists():
+        raise RuntimeError("Desative ou remova Network Health antes do rollback térmico.")
     if (ROOT/"etc/telegraf.conf.d/projeto-root-energy.conf").exists():
         raise RuntimeError("Desative ou remova o complemento de energia antes do rollback térmico.")
     with lock():
@@ -673,7 +720,7 @@ def menu():
              "5":history,"6":lambda:limits(*map(int,input("Atenção crítico emergência (ex. 70 80 90): ").split())),
              "7":backup,"8":rollback,"9":upgrade}
     while True:
-        print("\nProjeto Root | NethSecurity Temperature\n1 Compatibilidade\n2 Instalar gráficos e alertas\n3 Verificar instalação\n4 Temperaturas atuais\n5 Resumo da última hora\n6 Alterar limites\n7 Backup adicional\n8 Rollback / desinstalar\n9 Atualizar para 1.0.6\n0 Sair")
+        print("\nProjeto Root | NethSecurity Temperature\n1 Compatibilidade\n2 Instalar gráficos e alertas\n3 Verificar instalação\n4 Temperaturas atuais\n5 Resumo da última hora\n6 Alterar limites\n7 Backup adicional\n8 Rollback / desinstalar\n9 Atualizar para 1.0.11\n0 Sair")
         choice=input("Opção: ").strip()
         if choice=="0": return
         if choice not in actions: continue

@@ -1,6 +1,6 @@
 # Projeto Root | NethSecurity Temperature
 
-Extensão não oficial para monitoração térmica na interface do NethSecurity. Para a versão 1.0.6-r0, **somente NethSecurity 8.9.0, ns-ui 2.33.2-r1, x86_64 e os hashes SHA-256 da compilação validada**.
+Extensão não oficial para monitoração térmica na interface do NethSecurity. Para a versão 1.0.11-r0, **somente NethSecurity 8.9.0, ns-ui 2.33.2-r1, x86_64 e os hashes SHA-256 da compilação validada**.
 
 O pacote é APK v3, não APK Android e não IPK. Ele adiciona gráficos e alertas à interface já instalada, preservando as ACLs e os mecanismos nativos. Não cria novos serviços, portas TCP ou regras de firewall. Mantém o dashboard compacto da versão 1.0.2 com CPU média/máxima, SoC média e limite crítico informado pelo hardware.
 
@@ -21,9 +21,9 @@ Copie o arquivo APK e o SHA-256 correspondente por SCP/FileZilla para /mnt/data.
 
 ```sh
 cd /mnt/data
-sha256sum projeto-root-nethsecurity-temperature-1.0.6-r0.apk
+sha256sum projeto-root-nethsecurity-temperature-1.0.11-r0.apk
 # compare com o SHA-256 publicado
-apk add --allow-untrusted ./projeto-root-nethsecurity-temperature-1.0.6-r0.apk
+apk add --allow-untrusted ./projeto-root-nethsecurity-temperature-1.0.11-r0.apk
 nethsecurity-temperature status
 ```
 
@@ -33,17 +33,17 @@ O post-install tenta ativar automaticamente o monitoramento: valida hashes, faz 
 
 Depois, use Ctrl+F5 na interface administrativa. Procure o cartão de temperaturas no Dashboard e a seção Temperaturas do hardware em Monitoring > Metrics > Charts. Os alertas ativos aparecem na aba Alerts.
 
-## Atualizar das versões 1.0.2 a 1.0.5
+## Atualizar das versões 1.0.2 a 1.0.9
 
-A versão 1.0.6 migra instalações ativas e íntegras de 1.0.2 ou 1.0.3/1.0.4/1.0.5. A atualização prepara a ponte de energia opcional nos quatro arquivos de interface/backend, preservando o monitoramento térmico, a assinatura dos RPCs da 1.0.5, as regras, os limites e o backup. Sem Energy ativo, a interface mostra apenas o monitoramento térmico como antes. Valide o checksum e execute:
+A versão 1.0.11 migra instalações ativas e íntegras das versões reconhecidas de 1.0.2 a 1.0.10. Na migração da 1.0.10, altera ns.telegraf, MetricsView e StandaloneDashboardView, preservando ns.dashboard, os limites e os alertas térmicos. O novo RPC de disponibilidade é somente leitura; rpcd reinicia uma vez para registrar os métodos e pode exigir novo login. Não reinicia a rede. Se Energy ou Network Health estiver instalado, atualize junto para 1.0.6 e 1.2.0, respectivamente, pois ambos dependem exatamente de Temperature 1.0.11. Veja a instalação conjunta no README principal. O comando abaixo é somente para instalações sem complementos. Valide o checksum e execute:
 
 ```sh
-sha256sum -c projeto-root-nethsecurity-temperature-1.0.6-r0.apk.sha256 &&
-apk add --allow-untrusted ./projeto-root-nethsecurity-temperature-1.0.6-r0.apk &&
+sha256sum -c projeto-root-nethsecurity-temperature-1.0.11-r0.apk.sha256 &&
+apk add --allow-untrusted ./projeto-root-nethsecurity-temperature-1.0.11-r0.apk &&
 nethsecurity-temperature status
 ```
 
-Não execute rollback previamente. A migração verifica os hashes e o backup original. Ao partir da 1.0.2, também instala a interface de Metrics e registra a assinatura dos novos métodos reiniciando o rpcd. A migração de autorização a partir da 1.0.3/1.0.4 não altera a assinatura. Desde a versão 1.0.4, quando o registro é necessário, o instalador valida o RPC candidato antes de qualquer alteração, reinicia o rpcd apenas uma vez e aguarda até 90 segundos pelo registro dos métodos nativos e térmicos, exibindo progresso. O registro de 50 objetos observado no equipamento Intel J1900 pode demorar mais que o prazo de 10 segundos da versão anterior. O diagnóstico confirmou que o candidato anuncia as assinaturas esperadas em 0,34 s; a causa exata da primeira falha ainda não foi comprovada. Isso pode interromper temporariamente a sessão administrativa web; não reinicia o firewall, VictoriaMetrics, nem Telegraf. Mantenha a sessão SSH aberta. O layout térmico compacto, a regra vmalert, os limites configurados e o histórico são preservados. Desative e remova Energy antes de qualquer rollback térmico. Se interrompida, tente `nethsecurity-temperature upgrade`. O status consulta pr-temperature-get, compara os limites retornados com o estado salvo e testa somente o getter local com identidade root e sem identidade (root autorizado, sem identidade bloqueado). Caso o rpcd não confirme os métodos, a recuperação mantém o diário até confirmar o registro da versão restaurada. Para versões anteriores a 1.0.2 ou instalações ZIP, faça rollback usando o instalador antigo antes de atualizar.
+Não execute rollback previamente. A migração verifica os hashes e o backup original. Ao partir da 1.0.2, também instala a interface de Metrics e registra a assinatura dos novos métodos reiniciando o rpcd. A migração de autorização a partir da 1.0.3/1.0.4 não altera a assinatura. Desde a versão 1.0.4, quando o registro é necessário, o instalador valida o RPC candidato antes de qualquer alteração, reinicia o rpcd apenas uma vez e aguarda até 90 segundos pelo registro dos métodos nativos e térmicos, exibindo progresso. O registro de 50 objetos observado no equipamento Intel J1900 pode demorar mais que o prazo de 10 segundos da versão anterior. O diagnóstico confirmou que o candidato anuncia as assinaturas esperadas em 0,34 s; a causa exata da primeira falha ainda não foi comprovada. Isso pode interromper temporariamente a sessão administrativa web; não reinicia o firewall, VictoriaMetrics, nem Telegraf. Mantenha a sessão SSH aberta. O layout térmico compacto, a regra vmalert, os limites configurados e o histórico são preservados. Desative e remova Network Health e Energy antes de qualquer rollback térmico. Se interrompida, tente `nethsecurity-temperature upgrade`. O status consulta pr-temperature-get, compara os limites retornados com o estado salvo e testa somente o getter local com identidade root e sem identidade (root autorizado, sem identidade bloqueado). Caso o rpcd não confirme os métodos, a recuperação mantém o diário até confirmar o registro da versão restaurada. Para versões anteriores a 1.0.2 ou instalações ZIP, faça rollback usando o instalador antigo antes de atualizar.
 
 ## Interface web
 
@@ -86,10 +86,10 @@ nethsecurity-temperature rollback
 apk del projeto-root-nethsecurity-temperature
 ```
 
-O pre-deinstall tenta fazer rollback se houver instalação ainda ativa. O apk pode prosseguir mesmo se o script falhar, por isso o rollback explícito acima é recomendado. O backup permanece em /mnt/data/nethsecurity-temperature/apk-gerencia/backups e o instalador de recuperação em /mnt/data/nethsecurity-temperature/apk-gerencia/recovery-1.0.6-r0. Se houve remoção sem rollback e os arquivos permanecem modificados, monte /mnt/data e execute:
+O pre-deinstall tenta fazer rollback se houver instalação ainda ativa. O apk pode prosseguir mesmo se o script falhar, por isso o rollback explícito acima é recomendado. O backup permanece em /mnt/data/nethsecurity-temperature/apk-gerencia/backups e o instalador de recuperação em /mnt/data/nethsecurity-temperature/apk-gerencia/recovery-1.0.11-r0. Se houve remoção sem rollback e os arquivos permanecem modificados, monte /mnt/data e execute:
 
 ```sh
-python3 /mnt/data/nethsecurity-temperature/apk-gerencia/recovery-1.0.6-r0/installer.py rollback
+python3 /mnt/data/nethsecurity-temperature/apk-gerencia/recovery-1.0.11-r0/installer.py rollback
 ```
 
 O instalador nunca restaura sobre arquivos com hashes desconhecidos. Em caso de divergência, não force a substituição: preserve os backups e investigue. A remoção não apaga métricas nativas. Se a extensão não foi ativada (ex. incompatibilidade), não há rollback a realizar, e o pacote pode ser removido diretamente.
@@ -138,8 +138,8 @@ APK=/caminho/para/apk SIGN_KEY="$HOME/.config/projeto-root-keys/projeto-root.pem
 Publique apenas o APK assinado, o checksum, a chave pública e suas impressões digitais verificáveis. Na instalação, confira a identidade e a impressão digital da chave pública por um canal confiável. Instale somente a chave pública em /etc/apk/keys/ e teste:
 
 ```sh
-apk verify ./projeto-root-nethsecurity-temperature-1.0.6-r0.apk
-apk add ./projeto-root-nethsecurity-temperature-1.0.6-r0.apk
+apk verify ./projeto-root-nethsecurity-temperature-1.0.11-r0.apk
+apk add ./projeto-root-nethsecurity-temperature-1.0.11-r0.apk
 ```
 
 Não inclua a chave privada na Release, nos commits, nos artefatos ou nos logs. Para um repositório APK, gere e assine também o índice packages.adb com mkndx; isso é uma etapa separada da distribuição de arquivo local.

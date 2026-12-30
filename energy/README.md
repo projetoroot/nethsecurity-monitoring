@@ -1,20 +1,10 @@
-# Projeto Root | NethSecurity Energy 1.0.1
+# Projeto Root | NethSecurity Energy 1.0.6
 
-Complemento não oficial para apresentar o consumo energético do processador Intel RAPL no Dashboard e em Monitoring > Metrics > Charts. É independente da configuração térmica, mas usa a ponte de interface instalada pelo pacote Temperature 1.0.6-r0. Não abre portas, não modifica o firewall, não altera limites térmicos ou regras de alerta.
+Complemento não oficial para apresentar o consumo energético do processador Intel RAPL no Dashboard e em Monitoring > Metrics > Charts. É independente da configuração térmica, mas usa a ponte de interface instalada pelo pacote Temperature 1.0.11-r0. Não abre portas, não modifica o firewall, não altera limites térmicos ou regras de alerta.
 
-## Correção 1.0.1-r0
+## Atualização 1.0.6-r0
 
-O Telegraf 1.40.4 personalizado observado no Homelab-FW não contém o parser de entrada influx, embora tenha o plugin de saída influxdb. O instalador agora testa JSON (`json`, depois `json_v2`) usando o sensor RAPL real, antes de instalar qualquer fragmento de configuração. Mantém o parser influx apenas como compatibilidade para builds que o incluam. A saída continua sendo enviada pelo output influxdb já existente, com mesma medição, campos, tags e histórico. As amostras vazias são representadas como uma lista vazia, nunca como zero. Nenhum arquivo nativo, interface, ou extensão térmica foi modificado nesta revisão.
-
-Se a instalação 1.0.0 falhou no pós-instalação, use o APK 1.0.1 diretamente; o gestor APK pode já ter registrado 1.0.0, mesmo que a coleta não esteja ativa. Não é preciso remover o pacote térmico ou executar rollback.
-
-```sh
-sha256sum -c projeto-root-nethsecurity-energy-1.0.1-r0.apk.sha256 && \
-apk add --allow-untrusted ./projeto-root-nethsecurity-energy-1.0.1-r0.apk && \
-nethsecurity-energy status
-```
-
-Se necessário, `nethsecurity-energy diagnose` testa os parsers em um arquivo temporário, de forma independente do serviço de produção. Nenhum dado é enviado ao VictoriaMetrics por esse diagnóstico. Para reativar um pacote já registrado, execute `nethsecurity-energy activate`.
+A coleta RAPL e os parsers são os mesmos da versão 1.0.1. A dependência fixa e os hashes da integração base foram atualizados para Temperature 1.0.11-r0, que adiciona a configuração de alertas Network Health. Atualize os dois APKs juntos (ver README no ZIP). Não faça rollback da integração térmica antes da migração. O formato de coleta já ativo e o histórico são preservados.
 
 ## O que mede
 
@@ -26,18 +16,17 @@ Se necessário, `nethsecurity-energy diagnose` testa os parsers em um arquivo te
 
 ## Requisitos
 
-NethSecurity 8.9.0, ns-ui 2.33.2-r1, x86_64, Telegraf (exec e influxdb), VictoriaMetrics, Python 3, base Temperature 1.0.6-r0 ativa e íntegra. O build alvo foi identificado pelo diagnóstico de Diego Costa no Celeron J1900, kernel 6.12.112. Apenas `/sys/class/powercap/intel-rapl:0` (package) e opcionalmente `intel-rapl:0:0` (core) são lidos; a energia de múltiplos sockets não é suportada. O instalador recusa arquivos da interface com SHA-256 divergente.
+NethSecurity 8.9.0, ns-ui 2.33.2-r1, x86_64, Telegraf (exec e influxdb), VictoriaMetrics, Python 3, base Temperature 1.0.11-r0 ativa e íntegra. O build alvo foi identificado pelo diagnóstico de Diego Costa no Celeron J1900, kernel 6.12.112. Apenas `/sys/class/powercap/intel-rapl:0` (package) e opcionalmente `intel-rapl:0:0` (core) são lidos; a energia de múltiplos sockets não é suportada. O instalador recusa arquivos da interface com SHA-256 divergente.
 
 ## Instalação
 
-A partir do pacote térmico 1.0.5 ativo, copie ambos os APKs e seus hashes para o firewall. Mantenha SSH aberto. Os artefatos de homologação não são assinados; use um canal confiável para comparar os hashes. Não desative a verificação de assinatura dos repositórios.
+Instalação/atualização conjunta: copie ambos os APKs e seus hashes para o firewall. Se Network Health também estiver instalado, inclua sua versão 1.2.0 na mesma transação (veja README principal). Mantenha SSH aberto. Os artefatos de homologação não são assinados; verifique os hashes por canal confiável.
 
 ```sh
-sha256sum -c projeto-root-nethsecurity-temperature-1.0.6-r0.apk.sha256
-apk add --allow-untrusted ./projeto-root-nethsecurity-temperature-1.0.6-r0.apk
+sha256sum -c projeto-root-nethsecurity-temperature-1.0.11-r0.apk.sha256 &&
+sha256sum -c projeto-root-nethsecurity-energy-1.0.6-r0.apk.sha256 &&
+apk add --allow-untrusted ./projeto-root-nethsecurity-temperature-1.0.11-r0.apk ./projeto-root-nethsecurity-energy-1.0.6-r0.apk
 nethsecurity-temperature status
-sha256sum -c projeto-root-nethsecurity-energy-1.0.1-r0.apk.sha256
-apk add --allow-untrusted ./projeto-root-nethsecurity-energy-1.0.1-r0.apk
 nethsecurity-energy status
 ```
 

@@ -9,7 +9,7 @@ for token in ns-ui:2.33.2-r1 telegraf:1.0-r0 victoria-metrics:1.0-r0 lm-sensors:
  name=${token%:*}; version=${token#*:}
  "$APK" mkpkg --compat 3.0.5 --info "name:$name" --info "version:$version" --info arch:x86_64 --info "description:Dummy test dependency" --files "$testdir/empty" --output "$testdir/$name.apk"
 done
-p="$PWD/dist/projeto-root-nethsecurity-temperature-1.0.6-r0.apk"
+p="$PWD/dist/projeto-root-nethsecurity-temperature-1.0.11-r0.apk"
 "$APK" --allow-untrusted verify "$p"
 if [ -n "${OLD_APK:-}" ]; then
  "$APK" --root "$testdir/root" --arch x86_64 --repositories-file /dev/null --no-network --allow-untrusted --force-non-repository --no-scripts add --initdb "$testdir/"*.apk "$OLD_APK"
